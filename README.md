@@ -60,4 +60,4 @@ To support low-latency streaming previews alongside exact archival recovery (Sec
 | **Base + Enhancement (Full Stream)** | **925** (331 + 594) | **3.712x** | Exact Reconstruction | **True** |
 
 
-Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Update&Full Engineering Blueprint (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24860481
+Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: v1.2.0 — Hardware-Realistic Impairments, Electronic Baselines & L2R1 Progressive Bitstream (Version v1.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
