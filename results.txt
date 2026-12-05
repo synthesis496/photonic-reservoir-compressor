@@ -1,7 +1,15 @@
-=== Mackey-Glass Photonic Reservoir + 12-bit rANS ===
-Steps: 4000 | tau=17, beta=0.2, gamma=0.1, n=10 | sensor sigma=0.002 | leak=0.1 | in_scale=0.05 | q_step=0.005
-  N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes |         MSE | Compression_Ratio | Lossless_Verified
----------------------------------------------------------------------------------------------------------------
- 16 |           3434 |             1654 |          1412 |   0.0018835 |             2.432 |              True
- 32 |           3434 |             1654 |          1412 |   0.0018834 |             2.432 |              True
- 64 |           3434 |             1654 |           845 |   0.0002357 |             4.064 |              True
+Mackey-Glass parallel-bus reservoir benchmark
+================================================
+
+Benchmark configuration: 4000 discrete Mackey-Glass steps (tau=17, beta=0.2, gamma=0.1, n=10), normalized to [-1, 1], sensor sigma=0.002; q_step=0.005; 12-bit rANS; leak=0.1; input scale=0.05.
+Topology: vectorized N-node parallel bus; 0.1 dB/node attenuation with nominal cumulative-loss pump compensation, per-node detuning/coupling/phase diversity.
+
+Run `python3 sim_reservoir.py` to generate the measurements below. Runtime and measured values are platform-dependent; no new run was available when this artifact was updated.
+
+ N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes | MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec
+---|----------------|-----------------|---------------|-----|-------------------|-------------------|------------
+16 | pending run | pending run | pending run | pending run | pending run | True (asserted at run) | pending run
+32 | pending run | pending run | pending run | pending run | pending run | True (asserted at run) | pending run
+64 | pending run | pending run | pending run | pending run | pending run | True (asserted at run) | pending run
+128 | pending run | pending run | pending run | pending run | pending run | True (asserted at run) | pending run
+256 | pending run | pending run | pending run | pending run | pending run | True (asserted at run) | pending run
