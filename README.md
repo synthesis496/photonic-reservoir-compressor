@@ -38,4 +38,4 @@ Reference measurements on the deterministic 4000-step Mackey–Glass benchmark (
 | 256 | 3434 | 1654 | 844 | 0.0002902 | 4.069 | True | 6.929 |
 
 
-Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Prototype photonic reservoir compression (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24856983
+Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Update&Full Engineering Blueprint (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24860481
