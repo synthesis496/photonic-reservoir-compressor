@@ -1,9 +1,11 @@
-import numpy as np
 import lzma
-import time
+import numpy as np
 
-C = 2.998e8; LAMBDA = 1550e-9; Q = 1e5
+C = 2.998e8
+LAMBDA = 1550e-9
+Q = 1e5
 TAU = Q * LAMBDA / (2 * np.pi * C)
+
 
 class PhotonicReservoirCMT:
     def __init__(self, N, J_Hz=10e9, kappa_Hz=5e9, gamma=0.05,
@@ -28,9 +30,9 @@ class PhotonicReservoirCMT:
 
     def _da(self, a, u):
         return ((-1/self.tau + 1j*self.detuning) * a
-              + 1j*self.gamma*np.abs(a)**2 * a
-              + 1j*(self.J @ a)
-              + np.sqrt(self.kappa)*u*(np.arange(self.N) == 0))
+                + 1j*self.gamma*np.abs(a)**2 * a
+                + 1j*(self.J @ a)
+                + np.sqrt(self.kappa)*u*(np.arange(self.N) == 0))
 
     def step(self, u):
         a = self.a
@@ -40,17 +42,20 @@ class PhotonicReservoirCMT:
         k4 = self._da(a + self.dt*k3, u)
         a_next = a + (self.dt/6)*(k1 + 2*k2 + 2*k3 + k4)
         self.a = (1 - self.leak) * a + self.leak * a_next
-        return np.abs(self.a)**2
+        return np.concatenate([self.a.real, self.a.imag, np.abs(self.a)**2])
+
 
 def run_reservoir_ts(res, signal, spb, input_scale):
     res.reset()
-    S = np.zeros((len(signal), res.N), dtype=np.float32)
+    S = np.zeros((len(signal), 3 * res.N), dtype=np.float32)
     for i, val in enumerate(signal):
         u = val * input_scale
-        for s in range(spb):
-            I = res.step(u)
-        S[i] = I
+        for _ in range(spb):
+            features = res.step(u)
+        S[i] = features
+    assert not np.isnan(S).any(), "Reservoir state contains NaN values"
     return S
+
 
 def fit_ridge(S, y, lam):
     mean = np.mean(S, axis=0)
@@ -61,55 +66,66 @@ def fit_ridge(S, y, lam):
     w = np.linalg.solve(A, X.T @ y.astype(np.float32))
     return w, mean, std
 
+
 def predict(S, w, mean, std):
     S_norm = (S - mean) / std
     X = np.hstack([S_norm, np.ones((len(S_norm), 1), dtype=np.float32)])
     return X @ w
 
+
+def quantize(x, q_step=0.01):
+    """Uniformly quantize values to signed 16-bit integers."""
+    return np.round(np.asarray(x) / q_step).astype(np.int16)
+
+
+def compressed_size(x):
+    return len(lzma.compress(x.tobytes(), preset=9))
+
+
 def main():
     t = np.linspace(0, 100, 4000)
-    signal = (np.sin(t) + 0.5*np.sin(2.3*t) + 0.05*np.random.normal(0, 1, len(t))).astype(np.float32)
-    
+    signal = (np.sin(t) + 0.5*np.sin(2.3*t)
+              + 0.05*np.random.normal(0, 1, len(t))).astype(np.float32)
+
     split = len(signal) // 2
     train_sig = signal[:split]
     test_sig = signal[split:]
 
-    print("=== RAW DATA ===")
-    print(f"Test set size (float32): {len(test_sig)} points")
-    
-    # 1. Raw Data + xz
-    raw_bytes = test_sig.tobytes()
-    raw_xz = len(lzma.compress(raw_bytes, preset=9))
-    print(f"Raw_xz_bytes: {raw_xz}")
-    
-    # 2. Delta Data + xz (No AI)
-    test_delta = np.diff(test_sig)
-    delta_xz = len(lzma.compress(test_delta.tobytes(), preset=9))
-    print(f"Delta_xz_bytes: {delta_xz}")
-    
-    print("\n=== AI PREDICTION (Raw numbers only) ===")
-    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'MSE':>10} | {'AI_xz_bytes':>11}")
-    print("-" * 55)
-    
+    q_step = 0.01
+    raw_xz_bytes = compressed_size(quantize(test_sig, q_step))
+    delta_xz_bytes = compressed_size(quantize(np.diff(test_sig), q_step))
+
+    print("=== QUANTIZED COMPRESSION BENCHMARK ===")
+    print(f"Quantization step: {q_step}")
+    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'MSE':>10} | "
+          f"{'Raw_xz_bytes':>12} | {'Delta_xz_bytes':>14} | "
+          f"{'AI_xz_bytes':>11} | {'Compression Ratio':>17}")
+    print("-" * 103)
+
     for N in [16, 32]:
         for leak in [0.1, 0.3]:
-            for in_scale in [10.0, 100.0]:
-                t0 = time.time()
+            for in_scale in [1e-3, 1e-2, 1e-1]:
                 res = PhotonicReservoirCMT(N=N, leak=leak, seed=42)
-                S_tr = run_reservoir_ts(res, train_sig, spb=50, input_scale=in_scale)
-                S_te = run_reservoir_ts(res, test_sig, spb=50, input_scale=in_scale)
-                
+                S_tr = run_reservoir_ts(res, train_sig, spb=50,
+                                        input_scale=in_scale)
+                S_te = run_reservoir_ts(res, test_sig, spb=50,
+                                        input_scale=in_scale)
+
                 y_tr_delta = np.diff(train_sig)
                 w, mean, std = fit_ridge(S_tr[:-1], y_tr_delta, lam=1e-5)
-                
+
                 pred_delta = predict(S_te[:-1], w, mean, std)
                 true_delta = np.diff(test_sig)
-                
-                residual = (true_delta - pred_delta).astype(np.float32)
-                ai_bytes = len(lzma.compress(residual.tobytes(), preset=9))
+                residual = true_delta - pred_delta
+                ai_xz_bytes = compressed_size(quantize(residual, q_step))
                 mse = np.mean(residual**2)
-                
-                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.1f} | {mse:>10.5f} | {ai_bytes:>11}")
+                compression_ratio = raw_xz_bytes / ai_xz_bytes
+
+                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.0e} | "
+                      f"{mse:>10.5f} | {raw_xz_bytes:>12} | "
+                      f"{delta_xz_bytes:>14} | {ai_xz_bytes:>11} | "
+                      f"{compression_ratio:>17.3f}")
+
 
 if __name__ == "__main__":
     main()
