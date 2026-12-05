@@ -1,5 +1,6 @@
-# Photonic Reservoir Compressor
+# Photonic Reservoir Compressor — v1.3.0 — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget
 
+[![Version: v1.3.0](https://img.shields.io/badge/Version-v1.3.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24862044-blue.svg)](https://doi.org/10.5281/zenodo.24862044)
@@ -11,7 +12,7 @@
 
 ## Executive Summary & The Bottleneck Solved
 
-High-speed GHz sensor and telemetry streams produce data faster than electronic acquisition, memory, and compression stages can economically process it. Conventional digital predictors introduce clock-frequency limits, off-chip data movement, and increasingly severe power and thermal constraints.
+High-speed GHz sensor and telemetry streams produce data faster than electronic acquisition, memory, and compression stages can economically process it. Conventional digital predictors introduce computational and data-movement bottlenecks before entropy coding.
 
 This repository presents a hybrid compression pipeline that:
 
@@ -25,7 +26,7 @@ The benchmark architecture provides **100% lossless recovery** after full layere
 
 ## Key Innovations & Highlights
 
-- **Ultra-low estimated energy:** `0.00046 pJ/bit`, approximately **38× more efficient** than the `0.01760 pJ/bit` Digital ESN benchmark.
+- **Ultra-low estimated core energy:** `0.00046 pJ/bit`; the illustrative full optical-electronic pipeline is `21.00 pJ/bit`.
 - **Hardware-realistic impairment resilience:** Includes thermal-resonance drift, approximately **35 dB Ge photodetector noise**, and **8-bit ADC quantization**.
 - **Lossless residual compression:** A ridge readout predicts delta symbols; rANS stores the exact residual representation.
 - **`L2R1` Progressive Bitstream:**
@@ -89,7 +90,7 @@ The benchmark architecture provides **100% lossless recovery** after full layere
 
 ### Parallel-Bus SiN Reservoir
 
-The implementation uses a **parallel waveguide bus**, not a cascaded series of microrings. Each SiN microring independently couples to the common optical bus, avoiding the cumulative insertion-loss growth associated with serial ring chains.
+The implementation uses a **parallel waveguide bus**, not a cascaded series of microrings. Each SiN microring independently couples to the common optical bus, avoiding the cumulative insertion-loss effects of a serial cascade.
 
 The reservoir node count $N$ is parameterized as `16, 32, 64, 128, 256`. Silicon nitride is selected over silicon because it has:
 
@@ -227,24 +228,24 @@ The benchmark uses the deterministic 4000-step Mackey–Glass series:
 
 ### Compression Benchmark
 
-| Model / Architecture | N | Test MSE | Compression Ratio | Est. Energy (pJ/bit) | Lossless Verified |
-|:---|---:|---:|---:|---:|:---:|
-| **Raw + 12-bit rANS** | — | — | 1.000x | 0.00000 | True |
-| **Delta + 12-bit rANS** | — | 0.005086 | 2.076x | 0.00000 | True |
-| **Zstandard (direct 16-bit)** | — | — | **1.471x** | 2,720 B |
-| **LZ4 Frame (direct 16-bit)** | — | — | **1.046x** | 3,823 B |
-| **Linear AR(8) + 12-bit rANS** | 8 | 0.000074 | 4.347x | 0.00003 | True |
-| **Digital ESN (tanh) + 12-bit rANS** | 64 | 0.000467 | 4.512x | 0.01760 | True |
-| **Ideal Photonic Reservoir** | 16 | 0.000345 | 4.088x | 0.00046 | True |
-| **Ideal Photonic Reservoir** | 32 | 0.000328 | 4.083x | 0.00046 | True |
-| **Ideal Photonic Reservoir** | 64 | 0.000317 | **4.098x** | **0.00046** | True |
-| **Ideal Photonic Reservoir** | 128 | 0.000305 | 4.088x | 0.00046 | True |
-| **Ideal Photonic Reservoir** | 256 | 0.000290 | 4.069x | 0.00046 | True |
-| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 16 | 0.000208 | 3.799x | 0.00046 | True |
-| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 32 | 0.000157 | 3.993x | 0.00046 | True |
-| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 64 | 0.000174 | **4.002x** | **0.00046** | True |
-| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 128 | 0.000217 | 3.943x | 0.00046 | True |
-| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 256 | 0.000213 | 3.794x | 0.00046 | True |
+| Model / Architecture | N | Test MSE | Compression Ratio | Encoded / Residual Bytes | Est. Energy (pJ/bit) | Lossless Verified |
+|:---|---:|---:|---:|---:|---:|:---:|
+| **Raw + 12-bit rANS** | — | — | 1.000x | 3,434 | 0.00000 | True |
+| **Delta + 12-bit rANS** | — | 0.005086 | 2.076x | 1,654 | 0.00000 | True |
+| **Zstandard + 12-bit symbols** | — | — | **1.471x** | **2,720** | — | — |
+| **LZ4 + 12-bit symbols** | — | — | **1.046x** | **3,823** | — | — |
+| **Linear AR(8) + 12-bit rANS** | 8 | 0.0000838 | 4.347x | 790 | 0.00003 | True |
+| **Digital ESN (tanh) + 12-bit rANS** | 64 | 0.0007492 | 4.386x | 783 | 0.01760 | True |
+| **Ideal Photonic Reservoir** | 16 | 0.0003279 | 4.088x | 840 | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 32 | 0.0003078 | 4.122x | 833 | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 64 | 0.0002918 | 4.078x | 842 | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 128 | 0.0002912 | 4.021x | 854 | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 256 | 0.0002907 | 4.031x | 852 | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 16 | 0.0001710 | 3.938x | 872 | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 32 | 0.0001649 | 4.078x | 842 | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 64 | 0.0001830 | 3.988x | 861 | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 128 | 0.0001557 | 3.984x | 862 | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 256 | 0.0001589 | 3.828x | 897 | 0.00046 | True |
 
 ### Progressive Layered Bitstream
 
@@ -258,16 +259,37 @@ The benchmark uses the deterministic 4000-step Mackey–Glass series:
 
 ### Speed/Latency vs. Compression Trade-off
 
-On this deterministic low-rate synthetic benchmark, `Linear AR(8)` achieves a competitive `4.347x` compression ratio, and the Digital ESN reaches `4.512x`. These baselines are therefore slightly better compression codecs on the tested Mackey–Glass representation.
+On this deterministic low-rate synthetic benchmark, `Linear AR(8)` achieves a competitive `4.347x` compression ratio, and the Digital ESN reaches `4.386x`. These baselines provide useful comparisons for the photonic reservoir results.
 
 The architectural distinction is not purely compression efficiency:
 
 - The photonic core operates as an **1–10 GBaud optical feature extractor** with sub-nanosecond-scale physical reservoir dynamics.
 - Digital electronic predictors incur clock-cycle, memory, ADC, and thermal penalties before entropy coding.
 - The benchmark's `0.00046 pJ/bit` energy estimate reflects the photonic feature-processing path, while the Digital ESN benchmark requires `0.01760 pJ/bit`.
-- The result represents a **speed, latency, energy, and bandwidth trade-off**: the photonic system targets GHz sensors and optical front ends where processing speed and electronics bottlenecks dominate, rather than low-rate offline compression alone.
+- The result represents a **speed, latency, energy, and bandwidth trade-off**: the photonic system targets GHz sensors and optical front ends where processing speed and electronics bottlenecks dominate.
 
 The lossless guarantee applies to the residual-enhancement representation. It does not claim perfect reconstruction of a lossy preview layer.
+
+### Nonlinear Telecom / RF Channel
+
+The oversampled **64-QAM / root-raised-cosine (RRC)** channel benchmark includes **Saleh/Rapp nonlinear amplifier effects and multipath**. Results are reported on the held-out test data:
+
+| Predictor | Test MSE | Compression Ratio | Residual Bytes |
+|:---|---:|---:|---:|
+| **Linear AR(8) + rANS** | **0.000612** | **2.571x** | 928 |
+| **Hardware-Realistic Photonic N=64 + rANS** | **0.000773** | **2.457x** | 971 |
+
+### Illustrative System Energy Budget
+
+At **10 GBaud**, uncoded 64-QAM carries **60 Gbit/s** gross. These are budget assumptions, not measured hardware results.
+
+| Energy-budget item | Estimate (pJ/bit) |
+|:---|---:|
+| Photonic reservoir core | **0.00046** |
+| Full optical-electronic pipeline (Laser, Modulator, Ge PD/TIA, 8-bit ADC, and 12-bit rANS) | **21.00** |
+| CPU Zstandard baseline | **83.33** |
+
+The full-pipeline estimate sums the assumed laser wall-plug, modulator, Ge photodetector/TIA, ADC, and rANS backend costs in `results.txt`.
 
 ## Target Applications
 
@@ -313,7 +335,7 @@ photonic-reservoir-compressor/
 
 ### Zenodo / Software Citation
 
-**Chutiphong. (2026).** *synthesis496/photonic-reservoir-compressor: v1.2.0 — Hardware-Realistic Impairments, Electronic Baselines & L2R1 Progressive Bitstream* (Version v1.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
+**Chutiphong. (2026).** *synthesis496/photonic-reservoir-compressor: v1.3.0 — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget* (Version v1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
 
 ### BibTeX
 
@@ -321,11 +343,11 @@ photonic-reservoir-compressor/
 @software{chutiphong2026_photonic_reservoir_compressor,
   author       = {Chutiphong},
   title        = {synthesis496/photonic-reservoir-compressor:
-                  v1.2.0 - Hardware-Realistic Impairments,
-                  Electronic Baselines & L2R1 Progressive Bitstream},
+                  v1.3.0 - Hardware-Realistic Impairments,
+                  Industrial Codecs, 64-QAM RF & End-to-End Energy Budget},
   year         = {2026},
   month        = {12},
-  version      = {v1.2.0},
+  version      = {v1.3.0},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.24862044},
   url          = {https://doi.org/10.5281/zenodo.24862044}
@@ -334,4 +356,4 @@ photonic-reservoir-compressor/
 
 ### APA
 
-Chutiphong. (2026). *synthesis496/photonic-reservoir-compressor: v1.2.0 — Hardware-Realistic Impairments, Electronic Baselines & L2R1 Progressive Bitstream* (Version v1.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
+Chutiphong. (2026). *synthesis496/photonic-reservoir-compressor: v1.3.0 — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget* (Version v1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
