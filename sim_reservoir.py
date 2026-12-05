@@ -234,39 +234,53 @@ def evaluate_predictor(train, test, hardware=True, seed=64):
     return predict(Ste[:-1], fit_ridge(Str[:-1], np.diff(train)))
 
 
+def digital_esn_features(signal, n_nodes=64, seed=640):
+    """Deterministic tanh ESN features for the Mackey-Glass reference baseline."""
+    rng = np.random.default_rng(seed)
+    recurrent = rng.normal(size=(n_nodes, n_nodes))
+    radius = np.max(np.abs(np.linalg.eigvals(recurrent)))
+    recurrent *= .9/max(float(radius), 1e-12)
+    input_weights = rng.uniform(-.5, .5, n_nodes)
+    state = np.zeros(n_nodes); features = np.empty((len(signal), n_nodes), dtype=np.float32)
+    for i, value in enumerate(signal):
+        state = np.tanh(recurrent@state + input_weights*float(value))
+        features[i] = state
+    return features
+
+
 def main():
     q_step = .005
     signal = mackey_glass(); split = len(signal)//2; train, test = signal[:split], signal[split:]
     symbols = quantize(test, q_step).astype(np.int64); raw_bytes = len(rans_encode(symbols.astype(np.int16)))
     delta = np.diff(symbols)
-    mg_pred = evaluate_predictor(train, test, seed=640)
-    layered = encode_layered(mg_pred/q_step, delta, symbols[0], q_step, raw_bytes)
-    print("=== Progressive layered Mackey-Glass bitstream (12-bit rANS) ===")
-    print("Format: [L2R1 header + anchor][coarse base rANS][fine-minus-coarse enhancement rANS]")
-    print(f"Base_Preview_Ratio={layered['preview_ratio']:.3f}  Base_PSNR_dB={layered['psnr']:.2f}  Preview_MSE={layered['preview_mse']:.8g}  Full_Lossless_Ratio={layered['full_ratio']:.3f}  Lossless_Verified={layered['verified']}")
-    print(f"Base bytes={layered['base_bytes']} | enhancement bytes={layered['full_bytes']-layered['base_bytes']} | coarse residual step=4 symbols")
+    rows = []
 
-    channel = nonlinear_ofdm_channel(); cut = len(channel)//2; ctr, cte = channel[:cut], channel[cut:]
-    ctrain, ctest = quantize(ctr,q_step).astype(np.int64), quantize(cte,q_step).astype(np.int64)
-    craw = len(rans_encode(ctest.astype(np.int16))); cdelta = np.diff(ctest)
-    arw = fit_ar8_delta(ctr/q_step); arpred = ar8_delta_predict(ctest, arw)
-    ar_resid = cdelta[7:]-np.rint(arpred).astype(np.int64)
-    ar_bytes = len(rans_encode(ar_resid.astype(np.int16)))+2
-    ar_mse = np.mean(((cdelta[7:]-arpred)*q_step)**2)
-    ch_pred = evaluate_predictor(ctr, cte, seed=6400); ch_resid = cdelta-np.rint(ch_pred/q_step).astype(np.int64)
-    ch_bytes = len(rans_encode(ch_resid.astype(np.int16)))+2
-    ch_mse = np.mean(((cdelta-np.rint(ch_pred/q_step))*q_step)**2)
-    ar_ratio, ch_ratio = craw/ar_bytes, craw/ch_bytes
-    print("\n=== Nonlinear OFDM/QAM-like Saleh/Rapp + multipath channel ===")
-    print(f"{'Predictor':38s} {'MSE':>13s} {'Compression_Ratio':>20s} {'Residual_bytes':>15s}")
-    print(f"{'Linear AR(8) + 12-bit rANS':38s} {ar_mse:13.7g} {ar_ratio:20.3f} {ar_bytes:15d}")
-    print(f"{'Hardware-Realistic Photonic N=64 + rANS':38s} {ch_mse:13.7g} {ch_ratio:20.3f} {ch_bytes:15d}")
+    # Raw and unpredicted-delta references.
+    rows.append(("Raw + 12-bit rANS", "—", None, 1.0, raw_bytes))
+    delta_bytes = len(rans_encode(delta.astype(np.int16))) + 2
+    rows.append(("Delta + 12-bit rANS", "—", float(np.mean(np.diff(test)**2)), raw_bytes/delta_bytes, delta_bytes))
+
+    # Linear AR(8), trained on quantized training symbols and evaluated on test symbols.
+    train_symbols = quantize(train, q_step).astype(np.int64)
+    ar_pred = ar8_delta_predict(symbols, fit_ar8_delta(train_symbols))
+    ar_resid = delta[7:] - np.rint(ar_pred).astype(np.int64)
+    ar_bytes = len(rans_encode(ar_resid.astype(np.int16))) + 2
+    ar_mse = float(np.mean(((delta[7:] - ar_pred)*q_step)**2))
+    rows.append(("Linear AR(8) + 12-bit rANS", "8", ar_mse, raw_bytes/ar_bytes, ar_bytes))
+
+    # Digital ESN baseline, with the same ridge readout and entropy coder.
+    esn_train = digital_esn_features(train); esn_test = digital_esn_features(test)
+    esn_pred = predict(esn_test[:-1], fit_ridge(esn_train[:-1], np.diff(train)))
+    esn_resid = delta - np.rint(esn_pred/q_step).astype(np.int64)
+    esn_bytes = len(rans_encode(esn_resid.astype(np.int16))) + 2
+    esn_mse = float(np.mean((np.diff(test)-esn_pred)**2))
+    rows.append(("Digital ESN (tanh) + 12-bit rANS", "64", esn_mse, raw_bytes/esn_bytes, esn_bytes))
 
     sizes = [16,32,64,128,256]
-    sweep = {"Ideal Photonic":[], "Hardware-Realistic Photonic (8-bit ADC + Noise)":[]}
     hw_trace = None
+    photonic_rows = []
     for N in sizes:
-        for hardware, label in ((False,"Ideal Photonic"),(True,"Hardware-Realistic Photonic (8-bit ADC + Noise)")):
+        for hardware, label in ((False,"Ideal Photonic Reservoir"),(True,"Hardware-Realistic Photonic")):
             res = PhotonicReservoirCMT(N, hardware_realistic=hardware); noise = 35 if hardware else None
             Str = run_reservoir_ts(res,train,noise_snr_db=noise,seed=700+N)
             Ste = run_reservoir_ts(res,test,noise_snr_db=noise,seed=900+N)
@@ -274,16 +288,47 @@ def main():
             model = fit_ridge(Str[:-1],np.diff(train)); pred = predict(Ste[:-1],model)
             residual = delta-np.rint(pred/q_step).astype(np.int64)
             compressed = len(rans_encode(residual.astype(np.int16)))+2
-            sweep[label].append(raw_bytes/compressed)
             mse = float(np.mean((np.diff(test)-pred)**2))
-            print(f"Sweep {label}, N={N}: MSE={mse:.7g}, Compression_Ratio={raw_bytes/compressed:.3f}")
+            photonic_rows.append((label, str(N), mse, raw_bytes/compressed, compressed))
             if hardware and N == 64:
                 hw_trace = (pred[:200], test[:200], np.diff(test)[:200]-pred[:200])
+    rows.extend(photonic_rows)
+
+    print("=== Mackey-Glass benchmark (12-bit rANS; test split) ===")
+    print(f"{'Model / Architecture':42s} {'N':>4s} {'Test MSE':>13s} {'Compression Ratio':>20s} {'Residual bytes':>15s}")
+    for name, n, mse, ratio, nbytes in rows:
+        mse_text = "—" if mse is None else f"{mse:.7g}"
+        print(f"{name:42s} {n:>4s} {mse_text:>13s} {ratio:20.3f} {nbytes:15d}")
+
+    mg_pred = evaluate_predictor(train, test, seed=640)
+    layered = encode_layered(mg_pred/q_step, delta, symbols[0], q_step, raw_bytes)
+    print("\n=== Progressive layered Mackey-Glass bitstream (12-bit rANS) ===")
+    print("Format: [L2R1 header + anchor][coarse base rANS][fine-minus-coarse enhancement rANS]")
+    print(f"Base_Preview_Ratio={layered['preview_ratio']:.3f}  Base_PSNR_dB={layered['psnr']:.2f}  Preview_MSE={layered['preview_mse']:.8g}  Full_Lossless_Ratio={layered['full_ratio']:.3f}  Lossless_Verified={layered['verified']}")
+    print(f"Base bytes={layered['base_bytes']} | enhancement bytes={layered['full_bytes']-layered['base_bytes']} | coarse residual step=4 symbols")
+
+    channel = nonlinear_ofdm_channel(); cut = len(channel)//2; ctr, cte = channel[:cut], channel[cut:]
+    quantized_test = quantize(cte,q_step).astype(np.int64)
+    craw = len(rans_encode(quantized_test.astype(np.int16))); cdelta = np.diff(quantized_test)
+    arw = fit_ar8_delta(quantize(ctr,q_step).astype(np.int64)); arpred = ar8_delta_predict(quantized_test, arw)
+    ar_resid = cdelta[7:]-np.rint(arpred).astype(np.int64)
+    ar_bytes = len(rans_encode(ar_resid.astype(np.int16)))+2
+    ar_mse = np.mean(((cdelta[7:]-arpred)*q_step)**2)
+    ch_pred = evaluate_predictor(ctr, cte, seed=6400); ch_resid = cdelta-np.rint(ch_pred/q_step).astype(np.int64)
+    ch_bytes = len(rans_encode(ch_resid.astype(np.int16)))+2
+    ch_mse = np.mean(((cdelta-np.rint(ch_pred/q_step))*q_step)**2)
+    ar_ratio, ch_ratio = craw/ar_bytes, craw/ch_bytes
+    print("\n=== Nonlinear Telecom / RF channel (OFDM/QAM-like Saleh/Rapp + multipath) ===")
+    print(f"{'Predictor':42s} {'MSE':>13s} {'Compression Ratio':>20s} {'Residual bytes':>15s}")
+    print(f"{'Linear AR(8) + 12-bit rANS':42s} {ar_mse:13.7g} {ar_ratio:20.3f} {ar_bytes:15d}")
+    print(f"{'Hardware-Realistic Photonic N=64 + rANS':42s} {ch_mse:13.7g} {ch_ratio:20.3f} {ch_bytes:15d}")
 
     fig, axes = plt.subplots(1,3,figsize=(18,5.5),constrained_layout=True)
     ax = axes[0]
-    ax.plot(sizes,sweep["Ideal Photonic"],"o-",lw=2,label="Ideal photonic")
-    ax.plot(sizes,sweep["Hardware-Realistic Photonic (8-bit ADC + Noise)"],"o-",lw=2,label="Hardware realistic")
+    for label, style in (("Ideal Photonic Reservoir","o-"),("Hardware-Realistic Photonic","o-")):
+        subset = [row for row in photonic_rows if row[0] == label]
+        ax.plot(sizes,[row[3] for row in subset],style,lw=2,
+                label="Ideal photonic" if label.startswith("Ideal") else "Hardware realistic")
     ax.set_xscale("log",base=2); ax.set_xticks(sizes,labels=[str(n) for n in sizes])
     ax.set_xlabel("Reservoir size, N"); ax.set_ylabel("Compression ratio")
     ax.set_title("A. Compression performance"); ax.grid(alpha=.25); ax.legend(fontsize=8)
