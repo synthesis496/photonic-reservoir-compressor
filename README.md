@@ -34,7 +34,7 @@ Where:
 | **Overall Decision** | Rejected | **SELECTED** | Rejected | **SiN is the primary framework platform** |
 
 #### 1.3 Insertion Loss Budget & Parallel Bus Topology
-Cascading $N = 256$ microrings in series results in catastrophic cumulative insertion loss ($13–50\text{ dB}$). The framework deploys a **parallel waveguide bus architecture** where rings connect in parallel along a central bus waveguide. This caps insertion loss per node at $\sim 0.1\text{ dB}$, yielding a total reservoir insertion loss of $\sim 26\text{ dB}$ across 256 nodes (including photodetectors), which is easily compensated by 1–2 Semiconductor Optical Amplifiers (SOAs) or pump compensation.
+Cascading $N = 256$ microrings in series results in catastrophic cumulative insertion loss ($13–50\text{ dB}$). The framework deploys a **parallel waveguide bus architecture** where rings connect in parallel along a central bus waveguide. This caps insertion loss per node at $\sim 0.1\text{ dB}$, yielding a total reservoir insertion loss of $\sim 26\text{ dB}$ across 256 nodes (including photodetectors), which is easily compensated by $1–2$ Semiconductor Optical Amplifiers (SOAs) or pump compensation.
 
 ---
 
@@ -104,3 +104,29 @@ Entropy coding is executed using 8 interleaved range Asymmetric Numeral Systems 
 - **Bridging Theory to Fabrication:** Replaces theoretical models with verified PIC equations (CMT and LLE).
 - **Solving Hardware Bottlenecks:** Establishes engineering solutions for thermal drift (SiN + TEC), loss budget (parallel bus), and cavity resonance (chaotic clocking).
 - **Green AI Benchmark:** Provides a reference architecture for energy-efficient hybrid optical-electronic computing.
+
+---
+
+## Simulation Prototype Quick Start
+
+The repository includes `sim_reservoir.py`, a fast software proof-of-concept that implements a simplified 1D coupled-ring topology. Input is injected at node 0; this is not a full implementation of the 256-node parallel bus architecture described above. The script uses causal next-bit prediction and outputs cross-entropy, arithmetic-coded size, compression ratio, and runtime for reservoir sizes `N = 8`, `16`, and `32`.
+
+### Install
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+### Run
+
+```bash
+python3 sim_reservoir.py [input-file]
+```
+
+If no input path is supplied, the script first looks for `input.bin`, `/usr/share/dict/words`, or `/etc/passwd`. Supplying a file is recommended for reproducible comparisons:
+
+```bash
+python3 sim_reservoir.py input.bin
+```
+
+The resulting table reproduces the N-sweep benchmark with training cross-entropy, test cross-entropy, train/test gap, encoded bytes, test-byte compression ratio, and elapsed time.
