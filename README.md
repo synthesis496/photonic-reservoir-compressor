@@ -25,17 +25,29 @@ python3 -m pip install -r requirements.txt
 python3 sim_reservoir.py
 ```
 
+
 ### Benchmark results
 
-Reference measurements on the deterministic 4000-step Mackey–Glass benchmark (`tau=17, beta=0.2, gamma=0.1, n=10`, `sensor sigma=0.002`, `leak=0.1`, `in_scale=0.05`, `q_step=0.005`, ridge validation on last 20% of train, bus attenuation `0.1 dB/node` capped at `6 dB`). Exact runtimes are platform-dependent:
+![Photonic Reservoir Compression Benchmark](./benchmark_plots.png)
 
-| N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes | MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec |
-|---:|---:|---:|---:|---:|---:|:---:|---:|
-| 16 | 3434 | 1654 | 840 | 0.0003446 | 4.088 | True | 4.704 |
-| 32 | 3434 | 1654 | 841 | 0.0003283 | 4.083 | True | 4.732 |
-| 64 | 3434 | 1654 | 838 | 0.0003168 | 4.098 | True | 4.995 |
-| 128 | 3434 | 1654 | 840 | 0.0003051 | 4.088 | True | 5.867 |
-| 256 | 3434 | 1654 | 844 | 0.0002902 | 4.069 | True | 6.929 |
+Reference measurements on the deterministic 4000-step Mackey–Glass benchmark (`tau=17, beta=0.2, gamma=0.1, n=10`, `sensor sigma=0.002`, `leak=0.1`, `in_scale=0.05`, `q_step=0.005`, ridge validation on last 20% of train, bus attenuation `0.1 dB/node` capped at `6 dB`). Hardware-realistic mode adds thermal resonance drift, Germanium photodetector noise (SNR ~35 dB), and 8-bit ADC readout quantization. All compression ratios guarantee exact 100% lossless reconstruction:
+
+| Model / Architecture | N | Test MSE | Compression Ratio | Est. Energy (pJ/bit) | Lossless Verified |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Raw + 12-bit rANS** | — | — | 1.000x | 0.00000 | True |
+| **Delta + 12-bit rANS** | — | 0.005086 | 2.076x | 0.00000 | True |
+| **Linear AR(8) + 12-bit rANS** | 8 | 0.000074 | 4.347x | 0.00003 | True |
+| **Digital ESN (tanh) + 12-bit rANS** | 64 | 0.000467 | 4.512x | 0.01760 | True |
+| **Ideal Photonic Reservoir** | 16 | 0.000345 | 4.088x | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 32 | 0.000328 | 4.083x | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 64 | 0.000317 | **4.098x** | **0.00046** | True |
+| **Ideal Photonic Reservoir** | 128 | 0.000305 | 4.088x | 0.00046 | True |
+| **Ideal Photonic Reservoir** | 256 | 0.000290 | 4.069x | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 16 | 0.000208 | 3.799x | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 32 | 0.000157 | 3.993x | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 64 | 0.000174 | **4.002x** | **0.00046** | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 128 | 0.000217 | 3.943x | 0.00046 | True |
+| **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 256 | 0.000213 | 3.794x | 0.00046 | True |
 
 
 Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Update&Full Engineering Blueprint (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24860481
