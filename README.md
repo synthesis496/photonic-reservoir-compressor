@@ -2,6 +2,8 @@
 
 ## Engineering framework
 
+For the complete physical specifications, material selection (SiN vs. Si), chaotic clocking, and layered bitstream architecture, see the **[Full Engineering Blueprint (`ARCHITECTURE.md`)](./ARCHITECTURE.md)**.
+
 This repository describes a hybrid photonic-reservoir and digital entropy-coding architecture. The optical layer performs nonlinear signal mixing in silicon-nitride microring resonators; an electronic readout predicts the next sample, and a lossless residual stream is encoded digitally.
 
 ### Physical model and topology
