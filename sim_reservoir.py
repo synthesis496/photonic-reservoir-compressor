@@ -199,13 +199,13 @@ def nonlinear_ofdm_channel(length=3000, seed=1234, n_subcarriers=64):
 
 def fit_ar8_delta(train_symbols):
     x = np.asarray(train_symbols, float)
-    X = np.array([np.r_[x[i-1:i-9:-1], 1.] for i in range(8, len(x))])
+    X = np.array([np.r_[x[i-8:i][::-1], 1.] for i in range(8, len(x))])
     return np.linalg.lstsq(X, np.diff(x)[7:], rcond=None)[0]
 
 
 def ar8_delta_predict(test_symbols, w):
     x = np.asarray(test_symbols, float)
-    return np.array([np.r_[x[i-1:i-9:-1], 1.]@w for i in range(8, len(x))])
+    return np.array([np.r_[x[i-8:i][::-1], 1.]@w for i in range(8, len(x))])
 
 
 def encode_layered(pred_delta_symbols, true_delta_symbols, anchor, q_step, raw_bytes):
