@@ -1,16 +1,11 @@
-Mackey-Glass parallel-bus reservoir benchmark
-================================================
-
-Configuration: 4000 discrete Mackey-Glass steps (tau=17, beta=0.2, gamma=0.1, n=10), normalized to [-1, 1], sensor sigma=0.002; q_step=0.005; 12-bit rANS; leak=0.1; input scale=0.05.
-Readout: chronological 80/20 train/validation split; lambda grid [1e-5, 1e-4, 1e-3, 1e-2, 1e-1], selected on validation MSE and refit on the full training split.
-Topology: vectorized N-node parallel bus; 0.1 dB/node attenuation; common pump compensation capped at 6 dB to bound effective drive as N grows.
-
-Run `python3 sim_reservoir.py` to generate fresh measurements. The previous benchmark used uncapped gain and fixed lambda and is not comparable. No updated execution was available when this file was synchronized, so values are deliberately marked pending rather than estimated.
-
- N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes | MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec
----|----------------|-----------------|---------------|-----|-------------------|-------------------|------------
-16 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run
-32 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run
-64 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run
-128 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run
-256 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run
+=== Mackey-Glass Parallel-Bus Reservoir + 12-bit rANS ===
+Steps: 4000 | tau=17, beta=0.2, gamma=0.1, n=10 | sensor sigma=0.002 | leak=0.1 | in_scale=0.05 | q_step=0.005
+Ridge validation: last 20% of train; lambda candidates=[1e-05, 0.0001, 0.001, 0.01, 0.1]
+Bus attenuation: 0.1 dB/node; common compensation capped at 6 dB
+  N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes |         MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec
+------------------------------------------------------------------------------------------------------------------------------
+ 16 |           3434 |             1654 |           840 |   0.0003446 |             4.088 |              True |       4.704
+ 32 |           3434 |             1654 |           841 |   0.0003283 |             4.083 |              True |       4.732
+ 64 |           3434 |             1654 |           838 |   0.0003168 |             4.098 |              True |       4.995
+128 |           3434 |             1654 |           840 |   0.0003051 |             4.088 |              True |       5.867
+256 |           3434 |             1654 |           844 |   0.0002902 |             4.069 |              True |       6.929
