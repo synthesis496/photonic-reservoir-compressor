@@ -1,6 +1,8 @@
 """Photonic reservoir benchmark: hardware impairments, layered coding, and RF channel."""
 import struct
 import numpy as np
+import zstandard as zstd
+import lz4.frame
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -139,7 +141,7 @@ def rans_encode(values):
     stream = state.to_bytes(4, "big")+bytes(reversed(emitted))
     header = struct.pack(">4sIHI", b"R12A", len(source), len(active), len(stream))
     table = b"".join(bytes([int(s)])+int(freq[s]).to_bytes(2, "big") for s in active)
-    return header+table+stream+escapes.astype(">u2", copy=False).tobytes()
+    return header+table+stream+escapes.astype("<u2", copy=False).tobytes()
 
 
 def rans_decode(encoded):
@@ -169,7 +171,7 @@ def rans_decode(encoded):
     mask = tok == RANS_ESCAPE; nesc = int(mask.sum())
     if len(v) != end+2*nesc: raise ValueError("Invalid rANS escape payload")
     zz = tok.astype(np.uint32)
-    if nesc: zz[mask] = np.frombuffer(v[end:], dtype=">u2").astype(np.uint32)
+    if nesc: zz[mask] = np.frombuffer(v[end:], dtype="<u2").astype(np.uint32)
     return _zigzag_decode(zz)
 
 
@@ -256,6 +258,22 @@ def main():
     rows = []
 
     # Raw and unpredicted-delta references.
+    symbol_bytes = symbols.astype("<i2", copy=False).tobytes()
+
+    zstd_compressed = zstd.ZstdCompressor().compress(symbol_bytes)
+    zstd_recovered = np.frombuffer(zstd.ZstdDecompressor().decompress(zstd_compressed), dtype="<i2")
+    zstd_verified = np.array_equal(zstd_recovered.astype(np.int64), symbols)
+    if not zstd_verified:
+        raise RuntimeError("Zstandard lossless reconstruction failed")
+    rows.append(("Zstandard + 12-bit symbols", "—", None, len(symbol_bytes)/len(zstd_compressed), len(zstd_compressed)))
+
+    lz4_compressed = lz4.frame.compress(symbol_bytes)
+    lz4_recovered = np.frombuffer(lz4.frame.decompress(lz4_compressed), dtype="<i2")
+    lz4_verified = np.array_equal(lz4_recovered.astype(np.int64), symbols)
+    if not lz4_verified:
+        raise RuntimeError("LZ4 lossless reconstruction failed")
+    rows.append(("LZ4 + 12-bit symbols", "—", None, len(symbol_bytes)/len(lz4_compressed), len(lz4_compressed)))
+
     rows.append(("Raw + 12-bit rANS", "—", None, 1.0, raw_bytes))
     delta_bytes = len(rans_encode(delta.astype(np.int16))) + 2
     rows.append(("Delta + 12-bit rANS", "—", float(np.mean(np.diff(test)**2)), raw_bytes/delta_bytes, delta_bytes))
@@ -294,7 +312,7 @@ def main():
                 hw_trace = (pred[:200], test[:200], np.diff(test)[:200]-pred[:200])
     rows.extend(photonic_rows)
 
-    print("=== Mackey-Glass benchmark (12-bit rANS; test split) ===")
+    print("=== Mackey-Glass benchmark (direct compression and 12-bit rANS; test split) ===")
     print(f"{'Model / Architecture':42s} {'N':>4s} {'Test MSE':>13s} {'Compression Ratio':>20s} {'Residual bytes':>15s}")
     for name, n, mse, ratio, nbytes in rows:
         mse_text = "—" if mse is None else f"{mse:.7g}"
