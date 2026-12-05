@@ -184,14 +184,50 @@ def mackey_glass(length=4000, seed=42, sensor_noise=.002):
     return np.clip(clean+np.random.default_rng(seed).normal(0, sensor_noise, length), -1, 1).astype(np.float32)
 
 
+def _root_raised_cosine(rolloff=.25, span_symbols=8, samples_per_symbol=4):
+    """Return a unit-energy root-raised-cosine pulse-shaping FIR filter."""
+    half_span = span_symbols*samples_per_symbol//2
+    t = np.arange(-half_span, half_span+1, dtype=float)/samples_per_symbol
+    h = np.empty_like(t)
+    for i, ti in enumerate(t):
+        if np.isclose(ti, 0.0):
+            h[i] = 1 + rolloff*(4/np.pi-1)
+        elif rolloff and np.isclose(abs(ti), 1/(4*rolloff)):
+            h[i] = (rolloff/np.sqrt(2))*(
+                (1+2/np.pi)*np.sin(np.pi/(4*rolloff))
+                +(1-2/np.pi)*np.cos(np.pi/(4*rolloff)))
+        else:
+            numerator = (np.sin(np.pi*ti*(1-rolloff))
+                         +4*rolloff*ti*np.cos(np.pi*ti*(1+rolloff)))
+            denominator = np.pi*ti*(1-(4*rolloff*ti)**2)
+            h[i] = numerator/denominator
+    h /= np.sqrt(np.sum(h**2))
+    return h
+
+
 def nonlinear_ofdm_channel(length=3000, seed=1234, n_subcarriers=64):
-    """QPSK OFDM through a Saleh/Rapp-like nonlinear PA and multipath channel."""
-    rng = np.random.default_rng(seed); blocks = int(np.ceil(length/n_subcarriers))
-    qam = ((2*rng.integers(0, 2, (blocks,n_subcarriers))-1)+1j*(2*rng.integers(0,2,(blocks,n_subcarriers))-1))/np.sqrt(2)
-    ofdm = np.fft.ifft(qam, axis=1, norm="ortho").reshape(-1)[:length]
-    mag, phase = np.abs(ofdm), np.angle(ofdm); sat, p = 1.8, 2.
-    rapp = mag/(1+(mag/sat)**(2*p))**(1/(2*p)); ampm = .28*mag**2/(1+mag**2)
-    pa = rapp*np.exp(1j*(phase+ampm))+.08*ofdm*np.abs(ofdm)**2
+    """Generate oversampled 64-QAM with RRC pulse shaping, PA distortion, and multipath."""
+    rng = np.random.default_rng(seed)
+    samples_per_symbol, rolloff, span_symbols = 4, .25, 8
+    symbol_count = int(np.ceil(length/samples_per_symbol))+1
+    qam_levels = np.array([-7, -5, -3, -1, 1, 3, 5, 7], dtype=float)
+    qam = (rng.choice(qam_levels, symbol_count)
+           +1j*rng.choice(qam_levels, symbol_count))/np.sqrt(42)
+    upsampled = np.zeros(symbol_count*samples_per_symbol, dtype=np.complex128)
+    upsampled[::samples_per_symbol] = qam
+    pulse = _root_raised_cosine(rolloff, span_symbols, samples_per_symbol)
+    filter_delay = (len(pulse)-1)//2
+    shaped_full = np.convolve(upsampled, pulse, mode="full")
+    waveform = shaped_full[filter_delay:filter_delay+length]
+
+    # Saleh/Rapp-like nonlinear PA with AM/AM compression and AM/PM distortion.
+    mag, phase = np.abs(waveform), np.angle(waveform)
+    sat, p = 1.8, 2.
+    rapp = mag/(1+(mag/sat)**(2*p))**(1/(2*p))
+    ampm = .28*mag**2/(1+mag**2)
+    pa = rapp*np.exp(1j*(phase+ampm))+.08*waveform*np.abs(waveform)**2
+
+    # Multipath channel; retain the requested sample length.
     taps = np.array([.82+0j, .31*np.exp(.7j), -.16*np.exp(-.4j), .09j])
     y = np.convolve(pa, taps, mode="full")[:length].real
     return (y/max(np.max(np.abs(y)), 1e-12)).astype(np.float32)
@@ -248,6 +284,44 @@ def digital_esn_features(signal, n_nodes=64, seed=640):
         state = np.tanh(recurrent@state + input_weights*float(value))
         features[i] = state
     return features
+
+
+def print_system_power_budget():
+    """Print illustrative end-to-end energy estimates at 10 GBaud."""
+    baud_rate = 10e9
+    bits_per_symbol = 6  # Uncoded 64-QAM gross rate; excludes framing and FEC overhead.
+    bit_rate = baud_rate*bits_per_symbol
+
+    def pJ_per_bit(power_w):
+        return power_w/bit_rate*1e12
+
+    photonic_core = .00046
+    # Illustrative component powers, not measured values: 10 mW optical laser
+    # output at 20% wall-plug efficiency, then electrical subsystem estimates.
+    component_power_w = {
+        "Laser wall-plug (10 mW optical / 20% efficiency)": .050,
+        "Modulator drive": .100,
+        "Ge photodetector/TIA": .010,
+        "8-bit ADC (10 GSa/s)": 1.000,
+        "12-bit rANS digital backend": .100,
+    }
+    component_energy = {name: pJ_per_bit(power) for name, power in component_power_w.items()}
+    full_pipeline = photonic_core+sum(component_energy.values())
+    digital_esn_rans = .01760  # Existing benchmark estimate; not re-measured here.
+    cpu_zstd_power_w = 5.0  # Illustrative CPU allocation, assuming it sustains this rate.
+    cpu_zstd = pJ_per_bit(cpu_zstd_power_w)
+
+    print("\n=== Illustrative System Energy Budget ===")
+    print(f"Operating point: {baud_rate/1e9:.1f} GBaud, uncoded 64-QAM ({bits_per_symbol} bits/symbol), "
+          f"{bit_rate/1e9:.1f} Gbit/s gross; pJ per input bit")
+    print("Component figures below are assumptions for a budget estimate, not measured hardware results.")
+    print(f"Photonic Reservoir core: {photonic_core:.6f} pJ/bit (benchmark estimate)")
+    for name, energy in component_energy.items():
+        print(f"  {name}: {energy:.6f} pJ/bit")
+    print(f"Full Optical-Electronic Pipeline total: {full_pipeline:.6f} pJ/bit")
+    print(f"Digital ESN + 12-bit rANS: {digital_esn_rans:.6f} pJ/bit (existing benchmark estimate)")
+    print(f"CPU Zstandard baseline: {cpu_zstd:.6f} pJ/bit "
+          f"(assumed {cpu_zstd_power_w:.1f} W CPU allocation at {bit_rate/1e9:.1f} Gbit/s)")
 
 
 def main():
@@ -336,7 +410,7 @@ def main():
     ch_bytes = len(rans_encode(ch_resid.astype(np.int16)))+2
     ch_mse = np.mean(((cdelta-np.rint(ch_pred/q_step))*q_step)**2)
     ar_ratio, ch_ratio = craw/ar_bytes, craw/ch_bytes
-    print("\n=== Nonlinear Telecom / RF channel (OFDM/QAM-like Saleh/Rapp + multipath) ===")
+    print("\n=== Nonlinear Telecom / RF channel (oversampled 64-QAM/RRC + Saleh/Rapp + multipath) ===")
     print(f"{'Predictor':42s} {'MSE':>13s} {'Compression Ratio':>20s} {'Residual bytes':>15s}")
     print(f"{'Linear AR(8) + 12-bit rANS':42s} {ar_mse:13.7g} {ar_ratio:20.3f} {ar_bytes:15d}")
     print(f"{'Hardware-Realistic Photonic N=64 + rANS':42s} {ch_mse:13.7g} {ch_ratio:20.3f} {ch_bytes:15d}")
@@ -372,6 +446,7 @@ def main():
     fig.suptitle("Photonic Reservoir Compression Benchmark",fontsize=14,weight="bold")
     fig.savefig("benchmark_plots.png",dpi=300,bbox_inches="tight"); plt.close(fig)
     print("Saved benchmark_plots.png at 300 DPI")
+    print_system_power_budget()
 
 
 if __name__ == "__main__":
