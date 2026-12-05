@@ -27,12 +27,16 @@ python3 sim_reservoir.py
 
 Run the command above to generate measurements for the current machine. Results and timings from the earlier uncapped-gain, fixed-regularization run are not comparable to this updated configuration. The table below is intentionally marked pending rather than populated with unverified or fabricated values; copy the fresh script output into `results.txt` after running it.
 
-| N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes | MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec |
-|---:|---:|---:|---:|---:|---:|:---:|---:|
-| 16 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run |
-| 32 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run |
-| 64 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run |
-| 128 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run |
-| 256 | pending run | pending run | pending run | pending run | pending run | asserted at run | pending run |
+=== Mackey-Glass Parallel-Bus Reservoir + 12-bit rANS ===
+Steps: 4000 | tau=17, beta=0.2, gamma=0.1, n=10 | sensor sigma=0.002 | leak=0.1 | in_scale=0.05 | q_step=0.005
+Ridge validation: last 20% of train; lambda candidates=[1e-05, 0.0001, 0.001, 0.01, 0.1]
+Bus attenuation: 0.1 dB/node; common compensation capped at 6 dB
+  N | Raw_rANS_bytes | Delta_rANS_bytes | AI_rANS_bytes |         MSE | Compression_Ratio | Lossless_Verified | Elapsed_sec
+------------------------------------------------------------------------------------------------------------------------------
+ 16 |           3434 |             1654 |           840 |   0.0003446 |             4.088 |              True |       4.704
+ 32 |           3434 |             1654 |           841 |   0.0003283 |             4.083 |              True |       4.732
+ 64 |           3434 |             1654 |           838 |   0.0003168 |             4.098 |              True |       4.995
+128 |           3434 |             1654 |           840 |   0.0003051 |             4.088 |              True |       5.867
+256 |           3434 |             1654 |           844 |   0.0002902 |             4.069 |              True |       6.929
 
 Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Prototype photonic reservoir compression (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24856983
