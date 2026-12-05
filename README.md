@@ -1,6 +1,6 @@
 # Photonic Reservoir Compressor — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget
 
-[![Version: v1.3.0](https://img.shields.io/badge/Version-v1.3.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
+[![Version: v1.3.1](https://img.shields.io/badge/Version-v1.3.1-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24868303-blue.svg)](https://doi.org/10.5281/zenodo.24868303)
