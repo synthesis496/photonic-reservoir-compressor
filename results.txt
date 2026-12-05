@@ -1,4 +1,0 @@
-=== Progressive layered Mackey-Glass bitstream (12-bit rANS) ===
-Format: [L2R1 header + anchor][coarse base rANS][fine-minus-coarse enhancement rANS]
-Base_Preview_Ratio=10.375  Base_PSNR_dB=20.21  Preview_MSE=0.038091813  Full_Lossless_Ratio=3.712  Lossless_Verified=True
-Base bytes=331 | enhancement bytes=594 | coarse residual step=4 symbols
