@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software or architectural blueprint in your research, please cite it using the metadata from this file."
+title: "synthesis496/photonic-reservoir-compressor: Industrial Codecs, 64-QAM RF Channel & End-to-End System Energy Budget"
+version: 1.3.1
+doi: 10.5281/zenodo.24868303
+date-released: 2026-12-06
+url: "https://github.com"
+repository-code: "https://github.com"
+license: AGPL-3.0
+authors:
+  - family-names: "Bunloed"
+    given-names: "Chutiphong"
+    orcid: "https://orcid.org"
+keywords:
+  - photonic-reservoir-computing
+  - silicon-photonics
+  - microring-resonator
+  - optical-computing
+  - data-compression
+  - entropy-coding
+  - rANS
+  - lossless-compression
+  - coupled-mode-theory
+  - neuromorphic-computing
+  - edge-ai
+  - python
