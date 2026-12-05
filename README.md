@@ -231,6 +231,8 @@ The benchmark uses the deterministic 4000-step Mackey–Glass series:
 |:---|---:|---:|---:|---:|:---:|
 | **Raw + 12-bit rANS** | — | — | 1.000x | 0.00000 | True |
 | **Delta + 12-bit rANS** | — | 0.005086 | 2.076x | 0.00000 | True |
+| **Zstandard (direct 16-bit)** | — | — | **1.471x** | 2,720 B |
+| **LZ4 Frame (direct 16-bit)** | — | — | **1.046x** | 3,823 B |
 | **Linear AR(8) + 12-bit rANS** | 8 | 0.000074 | 4.347x | 0.00003 | True |
 | **Digital ESN (tanh) + 12-bit rANS** | 64 | 0.000467 | 4.512x | 0.01760 | True |
 | **Ideal Photonic Reservoir** | 16 | 0.000345 | 4.088x | 0.00046 | True |
