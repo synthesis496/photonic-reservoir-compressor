@@ -102,7 +102,7 @@ The reservoir node count $N$ is parameterized as `16, 32, 64, 128, 256`. Silicon
 
 Each node follows coupled-mode dynamics:
 
-\[
+$$
 \frac{da_i}{dt}
 =
 -\frac{a_i}{\tau_i}
@@ -110,7 +110,7 @@ Each node follows coupled-mode dynamics:
 +i\gamma_i |a_i|^2 a_i
 +i\sum_{j\in\mathcal{N}(i)}J_{ij}a_j
 +\sqrt{\kappa_i}\,u(t)
-\]
+$$
 
 The Python CMT prototype uses a linewidth-scaled quality factor:
 
@@ -128,13 +128,13 @@ The simulation uses $N$ independent node amplitudes rather than a nearest-neighb
 
 Each node receives a bus-dependent drive term incorporating node loss and pump compensation:
 
-\[
+$$
 A_i =
 \sqrt{\kappa_i}\,
 10^{-\alpha i/20}\,
 10^{+\alpha_{\mathrm{comp}}/20}
  e^{i\phi_i}
-\]
+$$
 
 where:
 
@@ -149,14 +149,14 @@ The simulation therefore limits pump compensation rather than assuming unbounded
 
 At each sample, the readout obtains:
 
-\[
+$$
 \mathbf{x}_t =
 [
 \operatorname{Re}(\mathbf{a}_t),
 \operatorname{Im}(\mathbf{a}_t),
 |\mathbf{a}_t|^2
 ]
-\]
+$$
 
 This produces `3N` features per input sample.
 
@@ -164,9 +164,9 @@ This produces `3N` features per input sample.
 
 Ridge regression is applied to first-order delta prediction:
 
-\[
+$$
 \Delta y_t = y_t-y_{t-1}
-\]
+$$
 
 The hyperparameter $\lambda$ is selected from:
 
@@ -201,9 +201,9 @@ Because the enhancement residual is encoded separately, the complete stream rema
 
 The fine residual is decomposed into:
 
-\[
+$$
 r_{\mathrm{fine}} = r-r_{\mathrm{coarse}}
-\]
+$$
 
 where:
 
