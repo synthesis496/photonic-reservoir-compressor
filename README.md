@@ -1,4 +1,4 @@
-# photonic-reservoir-compressor
+# photonic-reservoir-compressor  simulation prototype
 # Engineering Framework for Photonic Reservoir Data Compression Systems
 ## Comprehensive Blueprint for Ultrafast Hybrid Optical-Electronic Scalable Data Compression v1.0
 
