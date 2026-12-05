@@ -1,29 +1,4 @@
-=== Mackey-Glass Photonic + Electronic Baselines / 12-bit rANS ===
-Energy is estimated; ADC+TIA power and digital MAC energy are explicit assumptions.
-Model                                       N          MSE   Compression_Ratio   Energy_pJ/bit
-------------------------------------------------------------------------------------------------
-Linear AR(8) + rANS                         8 7.407895e-05               4.347         0.00003
-Digital ESN tanh + rANS                    64  0.000466924               4.512         0.01760
-Delta + rANS                                0  0.005085774               2.076         0.00000
-Raw + rANS                                  0    0.2589501               1.000         0.00000
-Ideal Photonic                             16 0.0003446014               4.088         0.00046
-  N=16 elapsed=8.44s; lossless residual reconstruction verified
-Hardware-Realistic Photonic (8-bit ADC + Noise)   16 0.0002083121               3.799         0.00046
-  N=16 elapsed=8.48s; lossless residual reconstruction verified
-Ideal Photonic                             32 0.0003282709               4.083         0.00046
-  N=32 elapsed=8.59s; lossless residual reconstruction verified
-Hardware-Realistic Photonic (8-bit ADC + Noise)   32 0.0001568291               3.993         0.00046
-  N=32 elapsed=8.57s; lossless residual reconstruction verified
-Ideal Photonic                             64 0.0003167791               4.098         0.00046
-  N=64 elapsed=9.02s; lossless residual reconstruction verified
-Hardware-Realistic Photonic (8-bit ADC + Noise)   64 0.0001744576               4.002         0.00046
-  N=64 elapsed=9.04s; lossless residual reconstruction verified
-Ideal Photonic                            128  0.000305102               4.088         0.00046
-  N=128 elapsed=10.22s; lossless residual reconstruction verified
-Hardware-Realistic Photonic (8-bit ADC + Noise)  128  0.000216934               3.943         0.00046
-  N=128 elapsed=10.15s; lossless residual reconstruction verified
-Ideal Photonic                            256 0.0002901947               4.069         0.00046
-  N=256 elapsed=11.68s; lossless residual reconstruction verified
-Hardware-Realistic Photonic (8-bit ADC + Noise)  256 0.0002127189               3.794         0.00046
-  N=256 elapsed=12.69s; lossless residual reconstruction verified
-Saved publication-quality figure: benchmark_plots.png (300 DPI)
+=== Progressive layered Mackey-Glass bitstream (12-bit rANS) ===
+Format: [L2R1 header + anchor][coarse base rANS][fine-minus-coarse enhancement rANS]
+Base_Preview_Ratio=10.375  Base_PSNR_dB=20.21  Preview_MSE=0.038091813  Full_Lossless_Ratio=3.712  Lossless_Verified=True
+Base bytes=331 | enhancement bytes=594 | coarse residual step=4 symbols (0.02 signal units)
