@@ -1,11 +1,6 @@
 import numpy as np
-import sys, os, time, lzma
-
-try:
-    import zstandard as zstd
-    HAS_ZSTD = True
-except ImportError:
-    HAS_ZSTD = False
+import lzma
+import time
 
 C = 2.998e8; LAMBDA = 1550e-9; Q = 1e5
 TAU = Q * LAMBDA / (2 * np.pi * C)
@@ -33,7 +28,7 @@ class PhotonicReservoirCMT:
 
     def _da(self, a, u):
         return ((-1/self.tau + 1j*self.detuning) * a
-              + 1j*self.gamma*np.abs(a)**2 * a # <-- Non-linear term
+              + 1j*self.gamma*np.abs(a)**2 * a
               + 1j*(self.J @ a)
               + np.sqrt(self.kappa)*u*(np.arange(self.N) == 0))
 
@@ -47,18 +42,17 @@ class PhotonicReservoirCMT:
         self.a = (1 - self.leak) * a + self.leak * a_next
         return np.abs(self.a)**2
 
-# 🔥 ฟังก์ชันสำหรับ Time-Series (Continuous values)
 def run_reservoir_ts(res, signal, spb, input_scale):
     res.reset()
     S = np.zeros((len(signal), res.N), dtype=np.float32)
     for i, val in enumerate(signal):
-        u = val * input_scale  # ฉีดสัญญาณเข้าไป
+        u = val * input_scale
         for s in range(spb):
             I = res.step(u)
         S[i] = I
     return S
 
-def fit_ridge(S, y, lam=1e-3):
+def fit_ridge(S, y, lam):
     mean = np.mean(S, axis=0)
     std = np.std(S, axis=0) + 1e-12
     S_norm = (S - mean) / std
@@ -70,86 +64,52 @@ def fit_ridge(S, y, lam=1e-3):
 def predict(S, w, mean, std):
     S_norm = (S - mean) / std
     X = np.hstack([S_norm, np.ones((len(S_norm), 1), dtype=np.float32)])
-    return X @ w  # Linear output for time-series
-
-def test_config(N, leak, input_scale, train_sig, test_sig, spb=50):
-    res = PhotonicReservoirCMT(N=N, leak=leak, seed=42)
-    
-    # Train
-    S_tr = run_reservoir_ts(res, train_sig, spb, input_scale)
-    # ทำนายค่าถัดไป (Next-step prediction)
-    y_tr = np.roll(train_sig, -1) 
-    w, mean, std = fit_ridge(S_tr, y_tr, lam=1e-3)
-    
-    # Test
-    S_te = run_reservoir_ts(res, test_sig, spb, input_scale)
-    y_te = np.roll(test_sig, -1)
-    p = predict(S_te, w, mean, std)
-    
-    mse = np.mean((p - y_te)**2)
-    
-    # แปลง MSE เป็น "Effective Bits per sample" เพื่อเทียบกับ lossless
-    # (ถ้าโมเดลทำนายดีมาก residual จะน้อย)
-    residuals = (y_te - p)
-    residual_bytes = residuals.astype(np.float16).tobytes()
-    compressed_residual = lzma.compress(residual_bytes, preset=9)
-    
-    return mse, len(compressed_residual), time.time() - t0 if 't0' in locals() else 0
+    return X @ w
 
 def main():
-    print("Generating complex time-series signal (Sine + Chaos + Noise)...")
     t = np.linspace(0, 100, 4000)
-    # สัญญาณจำลอง: Sine wave + Chaotic component + Noise
-    signal = (np.sin(t) + 0.5*np.sin(2.3*t) + 0.2*np.random.normal(0, 1, len(t))).astype(np.float32)
+    signal = (np.sin(t) + 0.5*np.sin(2.3*t) + 0.05*np.random.normal(0, 1, len(t))).astype(np.float32)
     
     split = len(signal) // 2
     train_sig = signal[:split]
     test_sig = signal[split:]
 
-    # Baseline: บีบอัดสัญญาณดิบ (Float32) ด้วย xz
-    raw_bytes = test_sig.tobytes()
-    xz_te = len(lzma.compress(raw_bytes, preset=9))
+    print("=== RAW DATA ===")
+    print(f"Test set size (float32): {len(test_sig)} points")
     
-    print(f"Target: Beat xz-9 on raw float32 signal ({xz_te} B)\n")
-    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'MSE':>8} | {'bytes':>6} | {'ratio':>5}")
-    print("-" * 65)
-
-    best_bytes = 999999
-    best_cfg = None
-
-    # Grid Search: เน้น InScale สูงๆ เพื่อกระตุ้น Kerr Nonlinearity
+    # 1. Raw Data + xz
+    raw_bytes = test_sig.tobytes()
+    raw_xz = len(lzma.compress(raw_bytes, preset=9))
+    print(f"Raw_xz_bytes: {raw_xz}")
+    
+    # 2. Delta Data + xz (No AI)
+    test_delta = np.diff(test_sig)
+    delta_xz = len(lzma.compress(test_delta.tobytes(), preset=9))
+    print(f"Delta_xz_bytes: {delta_xz}")
+    
+    print("\n=== AI PREDICTION (Raw numbers only) ===")
+    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'MSE':>10} | {'AI_xz_bytes':>11}")
+    print("-" * 55)
+    
     for N in [16, 32]:
-        for leak in [0.1, 0.5]:
-            for in_scale in [100.0, 5000.0]: # <-- บังคับให้แสงแรงจนเกิด Nonlinearity
+        for leak in [0.1, 0.3]:
+            for in_scale in [10.0, 100.0]:
                 t0 = time.time()
                 res = PhotonicReservoirCMT(N=N, leak=leak, seed=42)
                 S_tr = run_reservoir_ts(res, train_sig, spb=50, input_scale=in_scale)
-                y_tr = np.roll(train_sig, -1)
-                w, mean, std = fit_ridge(S_tr, y_tr)
-                
                 S_te = run_reservoir_ts(res, test_sig, spb=50, input_scale=in_scale)
-                y_te = np.roll(test_sig, -1)
-                p = predict(S_te, w, mean, std)
                 
-                mse = np.mean((p - y_te)**2)
-                residuals = (y_te - p).astype(np.float16).tobytes()
-                b = len(lzma.compress(residuals, preset=9))
+                y_tr_delta = np.diff(train_sig)
+                w, mean, std = fit_ridge(S_tr[:-1], y_tr_delta, lam=1e-5)
                 
-                ratio = len(raw_bytes) / b
-                flag = " *BEST*" if b < best_bytes else ""
-                if b < best_bytes:
-                    best_bytes = b
-                    best_cfg = (N, leak, in_scale)
+                pred_delta = predict(S_te[:-1], w, mean, std)
+                true_delta = np.diff(test_sig)
                 
-                elapsed = time.time() - t0
-                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.1f} | {mse:>8.4f} | {b:>6} | {ratio:>4.2f}x (t={elapsed:.1f}s){flag}")
-
-    print(f"\nWinner: {best_cfg} with {best_bytes} bytes (Baseline xz: {xz_te} bytes)")
-    if best_bytes < xz_te:
-        print(">>> 🎉 WE BEAT XZ ON TIME-SERIES! <<<")
-        print("This proves the Photonic Reservoir excels at continuous signals!")
-    else:
-        print("xz-9 still wins. The signal might be too random or N is too small.")
+                residual = (true_delta - pred_delta).astype(np.float32)
+                ai_bytes = len(lzma.compress(residual.tobytes(), preset=9))
+                mse = np.mean(residual**2)
+                
+                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.1f} | {mse:>10.5f} | {ai_bytes:>11}")
 
 if __name__ == "__main__":
     main()
