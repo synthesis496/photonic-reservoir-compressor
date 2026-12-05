@@ -3,7 +3,7 @@
 [![Version: v1.3.0](https://img.shields.io/badge/Version-v1.3.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24862044-blue.svg)](https://doi.org/10.5281/zenodo.24862044)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24868303-blue.svg)](https://doi.org/10.5281/zenodo.24868303)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
@@ -333,27 +333,4 @@ photonic-reservoir-compressor/
 
 ## Citation
 
-### Zenodo / Software Citation
-
-**Chutiphong. (2026).** *synthesis496/photonic-reservoir-compressor: v1.3.0 — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget* (Version v1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
-
-### BibTeX
-
-```bibtex
-@software{chutiphong2026_photonic_reservoir_compressor,
-  author       = {Chutiphong},
-  title        = {synthesis496/photonic-reservoir-compressor:
-                  v1.3.0 - Hardware-Realistic Impairments,
-                  Industrial Codecs, 64-QAM RF & End-to-End Energy Budget},
-  year         = {2026},
-  month        = {12},
-  version      = {v1.3.0},
-  publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24862044},
-  url          = {https://doi.org/10.5281/zenodo.24862044}
-}
-```
-
-### APA
-
-Chutiphong. (2026). *synthesis496/photonic-reservoir-compressor: v1.3.0 — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget* (Version v1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24862044
+Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Industrial Codecs, 64-QAM RF Channel & End-to-End System Energy Budget (Version v1.3.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24868303
