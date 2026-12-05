@@ -49,5 +49,15 @@ Reference measurements on the deterministic 4000-step Mackey–Glass benchmark (
 | **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 128 | 0.000217 | 3.943x | 0.00046 | True |
 | **Hardware-Realistic Photonic (8-bit ADC + Noise)** | 256 | 0.000213 | 3.794x | 0.00046 | True |
 
+#### Progressive Layered Bitstream (`L2R1` Format)
+
+To support low-latency streaming previews alongside exact archival recovery (Section 5.1 of `ARCHITECTURE.md`), the 12-bit rANS coder splits the residual into a coarse lossy base layer (`q_coarse = 4 * q_step`) and a fine lossless enhancement layer (`[L2R1 header + anchor][coarse base][enhancement]`):
+
+| Bitstream Stage | Size (Bytes) | Compression Ratio | Preview Quality (PSNR / MSE) | Lossless Verified |
+| :--- | :---: | :---: | :---: | :---: |
+| **Raw Uncompressed (`rANS` baseline)** | 3,434 | 1.000x | — | — |
+| **Base Layer Only (Lossy Preview)** | **331** | **10.375x** | **20.21 dB** (MSE: 0.03809) | Lossy Preview |
+| **Base + Enhancement (Full Stream)** | **925** (331 + 594) | **3.712x** | Exact Reconstruction | **True** |
+
 
 Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Update&Full Engineering Blueprint (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24860481
