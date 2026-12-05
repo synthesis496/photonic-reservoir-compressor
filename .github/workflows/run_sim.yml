@@ -24,7 +24,7 @@ jobs:
         run: pip install numpy zstandard
 
       - name: Download dataset
-        run: curl -L https://raw.githubusercontent.com/git/git/master/README.md -o input.bin
+        run: curl -L https://raw.githubusercontent.com/numpy/numpy/main/README.md -o input.bin
 
       - name: Run simulation
         run: python3 sim_reservoir.py input.bin | tee results.txt
