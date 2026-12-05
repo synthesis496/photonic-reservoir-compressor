@@ -130,3 +130,5 @@ python3 sim_reservoir.py input.bin
 ```
 
 The resulting table reproduces the N-sweep benchmark with training cross-entropy, test cross-entropy, train/test gap, encoded bytes, test-byte compression ratio, and elapsed time.
+
+Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Prototype photonic reservoir compression (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24856983
