@@ -17,7 +17,7 @@ class PhotonicReservoirCMT:
         self.N, self.dt, self.tau = N, dt, tau
         self.kappa = kappa_Hz * 2 * np.pi
         self.gamma = gamma
-        self.leak = leak  # FIX: Now properly used
+        self.leak = leak
         J = np.zeros((N, N), dtype=np.complex128)
         for i in range(N):
             for off in [-1, 1]:
@@ -44,22 +44,32 @@ class PhotonicReservoirCMT:
         k3 = self._da(a + 0.5*self.dt*k2, u)
         k4 = self._da(a + self.dt*k3, u)
         a_next = a + (self.dt/6)*(k1 + 2*k2 + 2*k3 + k4)
-        # Leak integration (Fading memory)
         self.a = (1 - self.leak) * a + self.leak * a_next
         return np.abs(self.a)**2
 
-def run_reservoir(res, bits, spb, input_scale):
+def run_reservoir_with_context(res, data_bytes, spb, input_scale):
     res.reset()
-    # FIX: Scale input to push rings into nonlinear regime
-    u_seq = np.repeat(bits.astype(np.float32), spb) * input_scale
-    S = np.zeros((len(bits), res.N), dtype=np.float32)
-    for i in range(len(bits)):
-        for s in range(spb):
-            I = res.step(u_seq[i*spb + s])
-        S[i] = I
-    return S
+    features = []
+    prev_byte = 0
+    
+    for byte_val in data_bytes:
+        for bit_pos in range(8):
+            bit = (byte_val >> (7 - bit_pos)) & 1
+            u = bit * input_scale
+            for s in range(spb):
+                state = res.step(u)
+            
+            # Context Injection
+            ctx = np.zeros(264, dtype=np.float32)
+            ctx[prev_byte] = 1.0
+            ctx[256 + bit_pos] = 1.0
+            
+            features.append(np.hstack([state, ctx]))
+        prev_byte = byte_val
+        
+    return np.array(features, dtype=np.float32)
 
-def fit_ridge(S, y, lam=1e-2):
+def fit_ridge(S, y, lam=10.0):
     mean = np.mean(S, axis=0)
     std = np.std(S, axis=0) + 1e-12
     S_norm = (S - mean) / std
@@ -106,52 +116,61 @@ class ArithEnc:
             buf.append(v)
         return bytes(buf)
 
-def test_config(N, leak, input_scale, tr_bits, te_bits, spb=50):
+def test_config(N, leak, input_scale, train_bytes, test_bytes, spb=50):
+    t0 = time.time()
     res = PhotonicReservoirCMT(N=N, leak=leak, seed=42)
-    S_tr = run_reservoir(res, tr_bits, spb, input_scale)
-    w, mean, std = fit_ridge(S_tr, tr_bits, lam=1e-2)
-    S_te = run_reservoir(res, te_bits, spb, input_scale)
+    
+    S_tr = run_reservoir_with_context(res, train_bytes, spb, input_scale)
+    y_tr = np.unpackbits(np.frombuffer(train_bytes, dtype=np.uint8))
+    w, mean, std = fit_ridge(S_tr, y_tr, lam=10.0)
+    
+    S_te = run_reservoir_with_context(res, test_bytes, spb, input_scale)
+    y_te = np.unpackbits(np.frombuffer(test_bytes, dtype=np.uint8))
     p = predict(S_te, w, mean, std)
     
     p_c = np.clip(p, 1e-6, 1-1e-6)
-    ce_te = -(te_bits*np.log2(p_c) + (1-te_bits)*np.log2(1-p_c)).mean()
+    ce_te = -(y_te*np.log2(p_c) + (1-y_te)*np.log2(1-p_c)).mean()
 
     enc = ArithEnc()
-    for b, pr in zip(te_bits, p): enc.encode_bit(int(b), float(pr))
-    return ce_te, len(enc.finish())
+    for b, pr in zip(y_te, p): enc.encode_bit(int(b), float(pr))
+    return ce_te, len(enc.finish()), time.time() - t0
 
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else 'input.bin'
-    with open(path, 'rb') as f: data = f.read()[:10240]
+    # ลดขนาดข้อมูลเหลือ 4KB เพื่อความรวดเร็ว
+    with open(path, 'rb') as f: data = f.read()[:4096] 
 
-    xz_te = len(lzma.compress(data[len(data)//2:], preset=9))
-    bits = np.unpackbits(np.frombuffer(data, dtype=np.uint8))
-    tr, te = bits[:len(bits)//2], bits[len(bits)//2:]
+    split = len(data) // 2
+    train_bytes = np.frombuffer(data[:split], dtype=np.uint8)
+    test_bytes = np.frombuffer(data[split:], dtype=np.uint8)
+
+    xz_te = len(lzma.compress(data[split:], preset=9))
     
-    print(f"Target: Beat xz-9 ({xz_te} B)\n")
-    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'CE_te':>6} | {'bytes':>6} | {'ratio':>5}")
-    print("-" * 55)
+    print(f"Target: Beat xz-9 ({xz_te} B)")
+    print(f"Test set: {len(test_bytes)} bytes\n")
+    print(f"{'N':>3} | {'Leak':>4} | {'InScale':>7} | {'CE_te':>6} | {'bytes':>6} | {'ratio':>5} | {'time':>5}")
+    print("-" * 65)
 
     best_bytes = 999999
     best_cfg = None
 
-    # Grid Search
-    for N in [8, 16, 32]:
-        for leak in [0.1, 0.3, 0.8]:
-            for in_scale in [0.1, 1.0, 10.0]:
-                ce, b = test_config(N, leak, in_scale, tr, te)
-                ratio = (len(te)/8) / b
+    # ลด Grid Search เหลือแค่ 2 รูปแบบที่สำคัญที่สุด (จบเร็วชัวร์)
+    for N in [16]: 
+        for leak in [0.3]:
+            for in_scale in [1.0, 10.0]:
+                ce, b, t = test_config(N, leak, in_scale, train_bytes, test_bytes)
+                ratio = len(test_bytes) / b
                 flag = " *BEST*" if b < best_bytes else ""
                 if b < best_bytes:
                     best_bytes = b
                     best_cfg = (N, leak, in_scale)
-                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.1f} | {ce:>6.3f} | {b:>6} | {ratio:>4.2f}x{flag}")
+                print(f"{N:>3} | {leak:>4.1f} | {in_scale:>7.1f} | {ce:>6.3f} | {b:>6} | {ratio:>4.2f}x | {t:>4.1f}s{flag}")
 
     print(f"\nWinner: {best_cfg} with {best_bytes} bytes")
     if best_bytes < xz_te:
-        print(">>> WE BEAT XZ! <<<")
+        print(">>> 🎉 WE BEAT XZ-9! <<<")
     else:
-        print("xz-9 still wins. Need better input data or N.")
+        print("xz-9 still wins.")
 
 if __name__ == "__main__":
     main()
