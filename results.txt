@@ -1,0 +1,29 @@
+=== Mackey-Glass benchmark (direct compression and 12-bit rANS; test split) ===
+Model / Architecture                          N      Test MSE    Compression Ratio  Residual bytes
+Zstandard + 12-bit symbols                    —             —                1.471            2720
+LZ4 + 12-bit symbols                          —             —                1.046            3823
+Raw + 12-bit rANS                             —             —                1.000            3434
+Delta + 12-bit rANS                           —   0.005085774                2.076            1654
+Linear AR(8) + 12-bit rANS                    8  8.380023e-05                4.347             790
+Digital ESN (tanh) + 12-bit rANS             64  0.0007492209                4.386             783
+Ideal Photonic Reservoir                     16  0.0003279425                4.088             840
+Hardware-Realistic Photonic                  16  0.0001710074                3.938             872
+Ideal Photonic Reservoir                     32  0.0003078184                4.122             833
+Hardware-Realistic Photonic                  32  0.0001649341                4.078             842
+Ideal Photonic Reservoir                     64  0.0002918089                4.078             842
+Hardware-Realistic Photonic                  64  0.0001830428                3.988             861
+Ideal Photonic Reservoir                    128  0.0002911971                4.021             854
+Hardware-Realistic Photonic                 128   0.000155718                3.984             862
+Ideal Photonic Reservoir                    256  0.0002906994                4.031             852
+Hardware-Realistic Photonic                 256  0.0001589178                3.828             897
+
+=== Progressive layered Mackey-Glass bitstream (12-bit rANS) ===
+Format: [L2R1 header + anchor][coarse base rANS][fine-minus-coarse enhancement rANS]
+Base_Preview_Ratio=10.375  Base_PSNR_dB=20.21  Preview_MSE=0.038091813  Full_Lossless_Ratio=3.712  Lossless_Verified=True
+Base bytes=331 | enhancement bytes=594 | coarse residual step=4 symbols
+
+=== Nonlinear Telecom / RF channel (OFDM/QAM-like Saleh/Rapp + multipath) ===
+Predictor                                            MSE    Compression Ratio  Residual bytes
+Linear AR(8) + 12-bit rANS                    0.06740092                1.032            2142
+Hardware-Realistic Photonic N=64 + rANS        0.0719955                1.015            2177
+Saved benchmark_plots.png at 300 DPI
