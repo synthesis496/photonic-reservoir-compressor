@@ -308,6 +308,21 @@ To evaluate performance on non-stationary signals with burst noise and outliers 
 
 ![Real-world High-speed Telemetry Benchmark](telemetry_comparison.png)
 
+## All-Optical Single-ADC Readout Benchmark
+
+To resolve the electronic ADC power bottleneck (where 192 parallel 10 GS/s ADCs consume >3,200 pJ/bit), `optical_readout_benchmark.py` evaluates **All-Optical Weighting** (applying 6-bit quantized weights directly in the optical domain with 2.0 dB weight-bank loss before a single Balanced Photodetector + single 8-bit ADC) at N=64:
+
+| Dataset | Readout Architecture | ADC Channels | Test MSE | 12-bit rANS Ratio | Encoded Bytes | Total Pipeline Energy (pJ/bit) | Lossless Verified |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Mackey-Glass** | Coherent Multi-ADC | 192 | 0.000175 | 3.4826x | 1,235 | 3,236.17 | `True` |
+| **Mackey-Glass** | Direct-Detection Multi-ADC | 64 | 0.005090 | 1.9039x | 2,259 | 1,081.50 | `True` |
+| **Mackey-Glass** | **All-Optical Weighting + Single-ADC** | **1** | **0.003128** | **2.1955x** | **1,959** | **21.49** | **`True`** |
+| **Real-world Burst Telemetry** | Coherent Multi-ADC | 192 | 0.005770 | 1.8177x | 1,536 | 3,236.17 | `True` |
+| **Real-world Burst Telemetry** | Direct-Detection Multi-ADC | 64 | 0.011627 | 1.5477x | 1,804 | 1,081.50 | `True` |
+| **Real-world Burst Telemetry** | **All-Optical Weighting + Single-ADC** | **1** | **0.011770** | **1.5563x** | **1,794** | **21.49** | **`True`** |
+
+![All-Optical Single-ADC Readout Benchmark](optical_readout_comparison.png)
+
 
 ## Target Applications
 
