@@ -291,6 +291,24 @@ At **10 GBaud**, uncoded 64-QAM carries **60 Gbit/s** gross. These are budget as
 
 The full-pipeline estimate sums the assumed laser wall-plug, modulator, Ge photodetector/TIA, ADC, and rANS backend costs in `results.txt`.
 
+## Real-world High-speed Telemetry Benchmark
+
+To evaluate performance on non-stationary signals with burst noise and outliers (4,800 train / 1,200 chronological test split), `telemetry_benchmark.py` compares standard compressors against predictors paired with the 12-bit rANS entropy coder:
+
+| Method | Test MSE | Compression Ratio | Encoded Bytes | Escape Symbols | Lossless Verified |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Raw + 12-bit rANS | — | 1.0000x | 2,792 | 814 | `True` |
+| Delta + 12-bit rANS | 0.011627 | 1.5477x | 1,804 | 22 | `True` |
+| Zstandard | — | 1.5502x | 1,801 | 814 | `True` |
+| LZ4 | — | 1.1721x | 2,382 | 814 | `True` |
+| Linear AR(8) + 12-bit rANS | 0.009574 | 1.6223x | 1,721 | 15 | `True` |
+| Digital ESN (N=64) + 12-bit rANS | 0.007713 | 1.7461x | 1,599 | 18 | `True` |
+| **Hardware Photonic (N=64, 8-bit ADC + noise)** | **0.005770** | **1.8177x** | **1,536** | **18** | **`True`** |
+| **L2R1 Progressive (Full Layers)** | **0.002268** | **2.1216x** | **1,316** | **18** | **`True`** |
+
+![Real-world High-speed Telemetry Benchmark](telemetry_comparison.png)
+
+
 ## Target Applications
 
 - **6G/RF high-speed telemetry:** Real-time compression at the interface between high-bandwidth RF and optical/electronic infrastructure.
