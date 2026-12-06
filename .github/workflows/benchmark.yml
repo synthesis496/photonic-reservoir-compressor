@@ -29,6 +29,7 @@ jobs:
         run: |
           python3 sim_reservoir.py | tee results.txt
           python3 telemetry_benchmark.py
+          python3 optical_readout_benchmark.py
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -38,10 +39,11 @@ jobs:
             results.txt
             benchmark_plots.png
             telemetry_comparison.png
+            optical_readout_comparison.png
 
       - name: Commit updated results and plots
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add results.txt benchmark_plots.png telemetry_comparison.png
+          git add results.txt benchmark_plots.png telemetry_comparison.png optical_readout_comparison.png
           git diff --quiet && git diff --staged --quiet || (git commit -m "Update benchmark results and plots [skip ci]" && git push)
