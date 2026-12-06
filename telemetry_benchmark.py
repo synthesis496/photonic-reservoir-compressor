@@ -199,10 +199,10 @@ def _save_comparison_plot(rows, test, photo_pred):
     axes[0, 1].barh([x[0] for x in mse_rows], [x[1] for x in mse_rows], color="#d1495b")
     axes[0, 1].set_xlabel("Test MSE (signal units)"); axes[0, 1].set_title("Predictor / preview MSE")
     axes[0, 1].grid(axis="x", alpha=.25)
-    count = min(500, len(test), len(photo_pred)+1)
-    axes[1, 0].plot(np.arange(count), test[:count], label="Telemetry", lw=1.2)
-    axes[1, 0].plot(np.arange(count), np.r_[test[0], test[0]+np.cumsum(photo_pred[:count-1])],
-                    label="Photonic predicted trajectory", lw=1.0)
+    count = min(500, len(test)-1, len(photo_pred))
+    axes[1, 0].plot(np.arange(count), test[1:count+1], label="Telemetry (next sample)", lw=1.2)
+    axes[1, 0].plot(np.arange(count), test[:count] + photo_pred[:count],
+                    label="Photonic one-step-ahead prediction", lw=1.0)
     axes[1, 0].set_title("Held-out telemetry and photonic prediction")
     axes[1, 0].set_xlabel("Chronological test sample"); axes[1, 0].legend(fontsize=8); axes[1, 0].grid(alpha=.25)
     axes[1, 1].axis("off")
