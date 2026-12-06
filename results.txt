@@ -40,3 +40,17 @@ Photonic Reservoir core: 0.000460 pJ/bit (benchmark estimate)
 Full Optical-Electronic Pipeline total: 21.000460 pJ/bit
 Digital ESN + 12-bit rANS: 0.017600 pJ/bit (existing benchmark estimate)
 CPU Zstandard baseline: 83.333333 pJ/bit (assumed 5.0 W CPU allocation at 60.0 Gbit/s)
+
+=== Real-world high-speed telemetry benchmark ===
+Dataset: synthetic fallback (nonstationary burst telemetry); chronological split: 4800 train / 1200 test (80/20)
+Method | Test MSE | Compression Ratio | Encoded Bytes | Escape Symbols | Lossless_Verified
+---|---:|---:|---:|---:|:---:
+Raw + 12-bit rANS | — | 1.0000x | 2792 | 814 | True
+Delta + 12-bit rANS | 0.011627473 | 1.5477x | 1804 | 22 | True
+Zstandard | — | 1.5502x | 1801 | 814 | True
+LZ4 | — | 1.1721x | 2382 | 814 | True
+Linear AR(8) + 12-bit rANS | 0.0095737444 | 1.6223x | 1721 | 15 | True
+Digital ESN N=64 + 12-bit rANS | 0.0077128066 | 1.7461x | 1599 | 18 | True
+Hardware photonic N=64, 8-bit ADC + noise | 0.00577006 | 1.8177x | 1536 | 18 | True
+L2R1 progressive (full layers) | 0.0022677433 | 2.1216x | 1316 | 18 | True
+L2R1 preview: 947 bytes, 2.9483x, MSE=0.0022677433; full stream 1316 bytes, Lossless_Verified=True
