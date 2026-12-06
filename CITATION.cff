@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "photonic-reservoir-compressor: All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Standalone L2R1 Codec"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+authors:
+  - family-names: Bunloed
+    given-names: Chutiphong
+    orcid: "https://orcid.org/0009-0003-4295-7521"
+repository-code: "https://github.com/synthesis496/photonic-reservoir-compressor"
+url: "https://doi.org/10.5281/zenodo.24890966"
+doi: 10.5281/zenodo.24890966
+version: 2.1.0
+date-released: 2026-12-06
+license: AGPL-3.0-only
+keywords:
+  - photonic reservoir computing
+  - silicon nitride
+  - lossless data compression
+  - entropy coding
+  - optical computing
+  - edge AI
