@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software or architectural blueprint in your research, please cite it using the metadata from this file."
+type: software
+title: "Photonic Reservoir Compressor: Hybrid Silicon-Nitride Optical Reservoir Computing and 12-Bit rANS Entropy Coding for Ultrafast Lossless Data Compression"
+version: 2.0.0
+date-released: 2026-12-06
+url: "https://github.com/synthesis496/photonic-reservoir-compressor"
+repository-code: "https://github.com/synthesis496/photonic-reservoir-compressor"
+license: AGPL-3.0-only
+authors:
+  - family-names: "Bunloed"
+    given-names: "Chutiphong"
+    orcid: "https://orcid.org/0009-0003-4295-7521"
+abstract: >-
+  Architectural blueprint and Python Coupled-Mode Theory (CMT) simulation prototype for ultrafast, lossless optical-electronic sensor and telemetry data compression using a passive Silicon Nitride (SiN) parallel-bus microring photonic reservoir, chronological ridge-regression readout, and 12-bit rANS entropy coding.
+keywords:
+  - Integrated Photonics
+  - Silicon Photonics
+  - Silicon Nitride
+  - Microring Resonator
+  - Reservoir Computing
+  - Optical Computing
+  - Neuromorphic Computing
+  - Data Compression
+  - Lossless Compression
+  - Entropy Coding
+  - rANS
+  - Coupled-Mode Theory
+  - 6G Telemetry
