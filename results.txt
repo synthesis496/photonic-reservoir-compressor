@@ -66,3 +66,19 @@ Mackey-Glass | All-Optical Weighting + Single-ADC | 1 | 0.0031283521 | 2.1955x |
 Real-world Burst Telemetry | Coherent Multi-ADC | 192 | 0.00577006 | 1.8177x | 1536 | 3236.1671 | True
 Real-world Burst Telemetry | Direct-Detection Multi-ADC | 64 | 0.011627465 | 1.5477x | 1804 | 1081.5005 | True
 Real-world Burst Telemetry | All-Optical Weighting + Single-ADC | 1 | 0.01176985 | 1.5563x | 1794 | 21.4879 | True
+
+=== Monte Carlo 100-Chip Fabrication Yield Benchmark ===
+Dataset: synthetic fallback (nonstationary burst telemetry); chronological split: 4800 train / 1200 test (80/20).
+Chips: 100; N=64; ADC=8-bit; detector noise=35.0 dB; dt=2e-13 s; detuning sigma up to 0.05 FSR; coupling sigma=10%; per-node propagation loss=0.05–0.20 dB.
+Reference ratios (raw 12-bit-rANS test baseline): Zstandard=1.5502x (1801 bytes), Linear AR(8)=1.6223x (1721 bytes, MSE=0.0095737444).
+Yield: verified lossless reconstruction AND a ratio strictly greater than both reference ratios.
+Mode | Metric | Mean | Std | Min | Max | P5 | P95 | Yield %
+---|---|---:|---:|---:|---:|---:|---:|---:
+Uncalibrated (fixed nominal weights) | mse | 0.26224679 | 0.24165213 | 0.014127795 | 1.217987 | 0.036293599 | 0.78318155 | 0.0
+Uncalibrated (fixed nominal weights) | ratio | 1.0721443 | 0.10009621 | 1.0021536 | 1.5240175 | 1.0133017 | 1.2322036 | 0.0
+Uncalibrated (fixed nominal weights) | bytes | 2622.24 | 197.32976 | 1832 | 2786 | 2267.35 | 2755.35 | 0.0
+Uncalibrated (fixed nominal weights) | Lossless_Verified | 100/100 | — | — | — | — | — | —
+In-Situ Calibrated (per-chip ridge) | mse | 0.0092044717 | 0.00094292438 | 0.0075658891 | 0.012374016 | 0.0078737341 | 0.010715805 | 88.0
+In-Situ Calibrated (per-chip ridge) | ratio | 1.6593773 | 0.029286908 | 1.5926982 | 1.7255871 | 1.607369 | 1.7055589 | 88.0
+In-Situ Calibrated (per-chip ridge) | bytes | 1683.08 | 29.834114 | 1618 | 1753 | 1637 | 1737 | 88.0
+In-Situ Calibrated (per-chip ridge) | Lossless_Verified | 100/100 | — | — | — | — | — | —
