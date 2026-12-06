@@ -323,6 +323,22 @@ To resolve the electronic ADC power bottleneck (where 192 parallel 10 GS/s ADCs 
 
 ![All-Optical Single-ADC Readout Benchmark](optical_readout_comparison.png)
 
+## Monte Carlo 100-Chip Fabrication Yield Benchmark
+
+To evaluate resilience against real-world nanofabrication process variations (wafer-scale resonance detuning up to `0.05 FSR`, `±10%` coupling variation, and `0.05–0.20 dB/node` propagation loss across `N=64` SiN microrings), `fabrication_yield_benchmark.py` simulates **100 distinct fabricated chips** on the Real-world Burst Telemetry dataset (vs. `Zstandard = 1.5502x` and `Linear AR(8) = 1.6223x`):
+
+| Calibration Mode | Metric | Mean | Std | Min | Max | P5 | P95 | Yield % (vs. Zstd & AR8) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Uncalibrated (Fixed Nominal Weights)** | Test MSE | 0.262247 | 0.241652 | 0.014128 | 1.217987 | 0.036294 | 0.783182 | **0.0%** |
+| **Uncalibrated (Fixed Nominal Weights)** | Compression Ratio | 1.0721x | 0.1001x | 1.0022x | 1.5240x | 1.0133x | 1.2322x | **0.0%** |
+| **In-Situ Calibrated (Per-Chip Ridge)** | Test MSE | **0.009204** | 0.000943 | 0.007566 | 0.012374 | 0.007874 | 0.010716 | **88.0%** |
+| **In-Situ Calibrated (Per-Chip Ridge)** | Compression Ratio | **1.6594x** | 0.0293x | **1.5927x** | **1.7256x** | 1.6074x | 1.7056x | **88.0%** |
+| **All 100 Chips (Both Modes)** | Lossless Verified | **100/100** | — | — | — | — | — | **`True`** |
+
+*(Note: 100/100 calibrated chips outperform Zstandard `1.5502x`, and 88.0% outperform both Zstandard and Linear AR(8) `1.6223x` without requiring active thermal micro-heaters.)*
+
+![Monte Carlo 100-Chip Fabrication Yield](fabrication_yield.png)
+
 
 ## Target Applications
 
