@@ -345,4 +345,4 @@ photonic-reservoir-compressor/
 
 ## Citation
 
-Chutiphong. (2026). synthesis496/photonic-reservoir-compressor: Industrial Codecs, 64-QAM RF Channel & End-to-End System Energy Budget (Version v1.3.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24868303
+Bunloed, C. (2026). Photonic Reservoir Compressor: Hybrid Silicon-Nitride Optical Reservoir Computing and 12-Bit rANS Entropy Coding for Ultrafast Lossless Data Compression (v1.3.1) (Version v1.3.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24868303
