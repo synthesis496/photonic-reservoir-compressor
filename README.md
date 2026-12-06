@@ -1,9 +1,9 @@
 # Photonic Reservoir Compressor — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget
 
-[![Version: v2.0.0](https://img.shields.io/badge/Version-v2.0.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
+[![Version: v2.1.0](https://img.shields.io/badge/Version-v2.1.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24868303-blue.svg)](https://doi.org/10.5281/zenodo.24868303)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24890966-blue.svg)](https://doi.org/10.5281/zenodo.24890966)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
@@ -428,19 +428,18 @@ photonic-reservoir-compressor/
 
 ## BibTeX
 
-```bibtex
-@software{bunloed_2026_photonic_reservoir_compressor,
+@software{bunloed_2026_24890966,
   author       = {Bunloed, Chutiphong},
-  title        = {{Photonic Reservoir Compressor: Hybrid Silicon-Nitride Optical Reservoir Computing and 12-Bit rANS Entropy Coding for Ultrafast Lossless Data Compression}},
+  title        = {{photonic-reservoir-compressor: v2.1.0 --- All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield \& Standalone L2R1 Codec}},
   month        = dec,
   year         = 2026,
   publisher    = {Zenodo},
-  version      = {v2.0.0},
-  doi          = {10.5281/zenodo.24868303},
-  url          = {https://doi.org/10.5281/zenodo.24868303}
+  version      = {v2.1.0},
+  doi          = {10.5281/zenodo.24890966},
+  url          = {https://doi.org/10.5281/zenodo.24890966}
 }
-```
+
 
 ## Citation
 
-Bunloed, C. (2026). Photonic Reservoir Compressor: Hybrid Silicon-Nitride Optical Reservoir Computing and 12-Bit rANS Entropy Coding for Ultrafast Lossless Data Compression (v2.0.0) (Version v2.0.0). Zenodo. https://doi.org/10.5281/zenodo.24868303
+Bunloed, C. (2026). photonic-reservoir-compressor: v2.1.0 — All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Standalone L2R1 Codec (Version v2.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24890966
