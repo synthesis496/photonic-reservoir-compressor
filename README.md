@@ -330,6 +330,18 @@ photonic-reservoir-compressor/
 └── .github/workflows/
     └── benchmark.yml        # Automated benchmark execution
 ```
+## BibTex
+
+@software{bunloed_2026_photonic_reservoir_compressor,
+  author       = {Bunloed, Chutiphong},
+  title        = {{Photonic Reservoir Compressor: Hybrid Silicon-Nitride Optical Reservoir Computing and 12-Bit rANS Entropy Coding for Ultrafast Lossless Data Compression}},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1.3.1},
+  doi          = {10.5281/zenodo.24868303},
+  url          = {https://doi.org/10.5281/zenodo.24868303}
+}
 
 ## Citation
 
