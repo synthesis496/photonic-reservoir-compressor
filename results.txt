@@ -54,3 +54,15 @@ Digital ESN N=64 + 12-bit rANS | 0.0077128066 | 1.7461x | 1599 | 18 | True
 Hardware photonic N=64, 8-bit ADC + noise | 0.00577006 | 1.8177x | 1536 | 18 | True
 L2R1 progressive (full layers) | 0.0022677433 | 2.1216x | 1316 | 18 | True
 L2R1 preview: 947 bytes, 2.9483x, MSE=0.0022677433; full stream 1316 bytes, Lossless_Verified=True
+
+=== All-Optical Single-ADC Readout Benchmark ===
+Operating point: 10.0 GBaud, 60.0 Gbit/s; N=64; 8-bit ADC; all-optical weights/phases=6-bit; weight-bank insertion loss=2.0 dB.
+Energy is an illustrative budget, not measured hardware data; assumes 1 W per ADC channel, 10 mW per detector channel, 50 mW laser wall power, 100 mW each for modulator drive and rANS backend, and 0.00046 pJ/bit core.
+Dataset | Readout architecture | ADC channels | Test MSE | 12-bit rANS ratio | Encoded Bytes | Total Pipeline Energy (pJ/bit) | Lossless_Verified
+---|---|---:|---:|---:|---:|---:|:---:
+Mackey-Glass | Coherent Multi-ADC | 192 | 0.00017506112 | 3.4826x | 1235 | 3236.1671 | True
+Mackey-Glass | Direct-Detection Multi-ADC | 64 | 0.0050895968 | 1.9039x | 2259 | 1081.5005 | True
+Mackey-Glass | All-Optical Weighting + Single-ADC | 1 | 0.0031283521 | 2.1955x | 1959 | 21.4879 | True
+Real-world Burst Telemetry | Coherent Multi-ADC | 192 | 0.00577006 | 1.8177x | 1536 | 3236.1671 | True
+Real-world Burst Telemetry | Direct-Detection Multi-ADC | 64 | 0.011627465 | 1.5477x | 1804 | 1081.5005 | True
+Real-world Burst Telemetry | All-Optical Weighting + Single-ADC | 1 | 0.01176985 | 1.5563x | 1794 | 21.4879 | True
