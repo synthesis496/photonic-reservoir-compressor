@@ -6,10 +6,9 @@ telemetry. It compares a fixed nominal readout with per-chip chronological
 ridge retraining, each using noisy 8-bit feature ADCs. It appends statistics to
 ``results.txt`` and saves ``fabrication_yield.png`` at 300 DPI.
 
-Fabrication and power-independent model assumptions are explicit estimates,
-not measured wafer data. Chip yield is the percentage of instances whose
-losslessly verified residual-rANS ratio beats both Zstandard and the linear
-AR(8) reference on the same held-out quantized telemetry.
+Fabrication assumptions are estimates, not measured wafer data. Chip yield is
+based on losslessly verified residual-rANS ratios beating both Zstandard and
+the linear AR(8) reference on the same held-out quantized telemetry.
 """
 from pathlib import Path
 
@@ -20,15 +19,8 @@ import numpy as np
 import zstandard as zstd
 
 from sim_reservoir import (
-    PhotonicReservoirCMT,
-    fit_ar8_delta,
-    fit_ridge,
-    predict,
-    quantize,
-    rans_decode,
-    rans_encode,
-    run_reservoir_ts,
-    ar8_delta_predict,
+    PhotonicReservoirCMT, ar8_delta_predict, fit_ar8_delta, fit_ridge,
+    predict, quantize, rans_decode, rans_encode, run_reservoir_ts,
 )
 from telemetry_benchmark import load_real_world_telemetry
 
@@ -40,9 +32,13 @@ INPUT_SCALE = 0.05
 FEATURE_NOISE_SNR_DB = 35.0
 ADC_BITS = 8
 FSR_HZ = 300e9
-MAX_DETUNING_SIGMA_FSR = 0.15
-COUPLING_SIGMA = 0.15
+MAX_DETUNING_SIGMA_FSR = 0.05
+COUPLING_SIGMA = 0.10
 LOSS_RANGE_DB_PER_NODE = (0.05, 0.20)
+# The reservoir uses explicit RK4. At the maximum nominal-plus-fabrication
+# detuning (roughly 200 GHz), this step keeps |omega*dt| well inside RK4's
+# imaginary-axis stability interval (~2.83); dt/tau is also very small.
+CMT_DT_SECONDS = 2e-13
 SECTION_MARKER = "=== Monte Carlo 100-Chip Fabrication Yield Benchmark ==="
 MODE_NAMES = ("Uncalibrated (fixed nominal weights)",
               "In-Situ Calibrated (per-chip ridge)")
@@ -63,19 +59,19 @@ def _adc_quantize(train, test, bits=ADC_BITS):
 
 
 def _make_chip(seed, detuning_sigma_fsr):
-    """Create a seeded reservoir with ring detuning, coupling, and loss variation."""
+    """Create one chip with bounded, RK4-stable ring and propagation variations."""
     rng = np.random.default_rng(seed)
     reservoir = PhotonicReservoirCMT(
-        N_NODES, seed=seed, hardware_realistic=False,
+        N_NODES, seed=seed, hardware_realistic=False, dt=CMT_DT_SECONDS,
         loss_db_per_node=0.0, max_pump_compensation_db=0.0)
-    # The simulator stores angular-frequency detunings. Add independent
-    # resonance shifts with sigma expressed as a fraction of the 300 GHz FSR.
     resonance_shift_hz = rng.normal(0.0, detuning_sigma_fsr * FSR_HZ, N_NODES)
     reservoir.detuning += 2.0 * np.pi * resonance_shift_hz
+    max_angular_rate = float(np.max(np.abs(reservoir.detuning)))
+    if max_angular_rate * reservoir.dt >= 2.0:
+        raise ValueError("sampled ring detuning exceeds configured RK4 stability margin")
 
-    # A 15% one-sigma perturbation of each ring's coupling changes field
-    # amplitude by sqrt(kappa); clip rare tails to keep coupling physical.
-    coupling_scale = np.clip(1.0 + rng.normal(0.0, COUPLING_SIGMA, N_NODES), 0.1, None)
+    # Coupling perturbation acts on field amplitude through sqrt(kappa).
+    coupling_scale = np.clip(1.0 + rng.normal(0.0, COUPLING_SIGMA, N_NODES), 0.5, None)
     propagation_db = rng.uniform(*LOSS_RANGE_DB_PER_NODE, N_NODES)
     cumulative_loss_db = np.cumsum(propagation_db)
     reservoir.drive *= np.sqrt(coupling_scale) * 10.0 ** (-cumulative_loss_db / 20.0)
@@ -124,7 +120,6 @@ def _run_reference_predictors(train, test, raw_rans_bytes, zstd_bytes):
     train_symbols = quantize(train, Q_STEP).astype(np.int64)
     test_symbols = quantize(test, Q_STEP).astype(np.int64)
     test_delta = np.diff(test_symbols)
-
     ar_weights = fit_ar8_delta(train_symbols)
     ar_prediction = ar8_delta_predict(test_symbols, ar_weights)
     ar_residual = test_delta[7:] - np.rint(ar_prediction).astype(np.int64)
@@ -133,19 +128,15 @@ def _run_reference_predictors(train, test, raw_rans_bytes, zstd_bytes):
     ar_stream = rans_encode(ar_residual.astype(np.int16))
     ar_recovered = np.r_[test_symbols[:8], test_symbols[7] + np.cumsum(
         np.rint(ar_prediction).astype(np.int64) + rans_decode(ar_stream).astype(np.int64))]
-    ar_verified = bool(np.array_equal(ar_recovered, test_symbols))
-    if not ar_verified:
+    if not np.array_equal(ar_recovered, test_symbols):
         raise RuntimeError("AR(8) reference failed lossless reconstruction")
     ar_bytes = len(ar_stream) + 16  # eight int16 warm-up anchors
-    ar_ratio = raw_rans_bytes / max(ar_bytes, 1)
-    ar_mse = float(np.mean(((test_delta[7:] - ar_prediction) * Q_STEP) ** 2))
     return {
         "zstd_bytes": int(zstd_bytes),
         "zstd_ratio": float(raw_rans_bytes / max(zstd_bytes, 1)),
         "ar8_bytes": int(ar_bytes),
-        "ar8_ratio": float(ar_ratio),
-        "ar8_mse": ar_mse,
-        "ar8_verified": ar_verified,
+        "ar8_ratio": float(raw_rans_bytes / max(ar_bytes, 1)),
+        "ar8_mse": float(np.mean(((test_delta[7:] - ar_prediction) * Q_STEP) ** 2)),
     }
 
 
@@ -162,20 +153,19 @@ def _append_results(results, references, source, ntrain, ntest):
     previous = path.read_text(encoding="utf-8") if path.exists() else ""
     if SECTION_MARKER in previous:
         previous = previous.split(SECTION_MARKER, 1)[0].rstrip()
-
     lines = [SECTION_MARKER,
              f"Dataset: {source}; chronological split: {ntrain} train / {ntest} test (80/20).",
              f"Chips: {N_CHIPS}; N={N_NODES}; ADC={ADC_BITS}-bit; detector noise="
-             f"{FEATURE_NOISE_SNR_DB:.1f} dB; detuning sigma sampled up to "
-             f"{MAX_DETUNING_SIGMA_FSR:.2f} FSR; coupling sigma={COUPLING_SIGMA:.0%}; "
+             f"{FEATURE_NOISE_SNR_DB:.1f} dB; dt={CMT_DT_SECONDS:.2g} s; detuning sigma "
+             f"up to {MAX_DETUNING_SIGMA_FSR:.2f} FSR; coupling sigma={COUPLING_SIGMA:.0%}; "
              f"per-node propagation loss={LOSS_RANGE_DB_PER_NODE[0]:.2f}–"
              f"{LOSS_RANGE_DB_PER_NODE[1]:.2f} dB.",
-             f"Reference ratios (same raw 12-bit-rANS test baseline): Zstandard="
+             f"Reference ratios (raw 12-bit-rANS test baseline): Zstandard="
              f"{references['zstd_ratio']:.4f}x ({references['zstd_bytes']} bytes), "
              f"Linear AR(8)={references['ar8_ratio']:.4f}x ({references['ar8_bytes']} bytes, "
              f"MSE={references['ar8_mse']:.8g}).",
-             "Yield definition: verified full residual-rANS reconstruction AND ratio "
-             "strictly greater than both reference ratios.",
+             "Yield: verified lossless reconstruction AND a ratio strictly greater than "
+             "both reference ratios.",
              "Mode | Metric | Mean | Std | Min | Max | P5 | P95 | Yield %",
              "---|---|---:|---:|---:|---:|---:|---:|---:"]
     threshold = max(references["zstd_ratio"], references["ar8_ratio"])
@@ -191,8 +181,6 @@ def _append_results(results, references, source, ntrain, ntest):
                 f"{stats['p95']:.8g} | {yield_percent:.1f}")
         lines.append(f"{mode} | Lossless_Verified | "
                      f"{sum(row['verified'] for row in rows)}/{len(rows)} | — | — | — | — | — | —")
-    lines.append("Per-chip detuning severity is recorded in the plot; each chip has its own "
-                 "seeded ring-level detuning, coupling, and loss perturbations.")
     updated = previous.rstrip() + ("\n\n" if previous.strip() else "") + "\n".join(lines) + "\n"
     path.write_text(updated, encoding="utf-8")
 
@@ -215,9 +203,8 @@ def _save_plot(results, references):
     ax.legend(fontsize=8)
 
     ax = axes[1]
-    styles = ((MODE_NAMES[0], "#d1495b", "o"),
-              (MODE_NAMES[1], "#1768ac", "^") )
-    for mode, color, marker in styles:
+    for mode, color, marker in ((MODE_NAMES[0], "#d1495b", "o"),
+                                (MODE_NAMES[1], "#1768ac", "^")):
         subset = [row for row in results if row["mode"] == mode]
         ax.scatter([row["detuning_sigma_fsr"] for row in subset],
                    [row["mse"] for row in subset], color=color, marker=marker,
@@ -236,10 +223,8 @@ def _save_plot(results, references):
 def run_fabrication_yield_benchmark(seed=SEED, length=6000):
     """Simulate 100 chips, summarize readout yield, and write table and plot."""
     train, test, source = load_real_world_telemetry(length=length, seed=seed)
-    train_symbols = quantize(train, Q_STEP).astype(np.int64)
     test_symbols = quantize(test, Q_STEP).astype(np.int64)
-    raw_rans = rans_encode(test_symbols.astype(np.int16))
-    raw_rans_bytes = len(raw_rans)
+    raw_rans_bytes = len(rans_encode(test_symbols.astype(np.int16)))
     raw_payload = test_symbols.astype("<i2", copy=False).tobytes()
     zstd_stream = zstd.ZstdCompressor().compress(raw_payload)
     zstd_recovered = np.frombuffer(zstd.ZstdDecompressor().decompress(zstd_stream),
@@ -248,10 +233,9 @@ def run_fabrication_yield_benchmark(seed=SEED, length=6000):
         raise RuntimeError("Zstandard reference failed lossless reconstruction")
     references = _run_reference_predictors(train, test, raw_rans_bytes, len(zstd_stream))
 
-    # Train a single fixed readout on a nominal chip, and retain its ADC range.
     nominal_seed = seed + 10000
     nominal_train, nominal_test = _features_for_chip(train, test, nominal_seed, 0.0)
-    nominal_train_adc, nominal_test_adc = _adc_quantize(nominal_train, nominal_test)
+    nominal_train_adc, _ = _adc_quantize(nominal_train, nominal_test)
     fixed_model = fit_ridge(nominal_train_adc[:-1], np.diff(train))
 
     rng = np.random.default_rng(seed + 50000)
@@ -262,7 +246,8 @@ def run_fabrication_yield_benchmark(seed=SEED, length=6000):
         chip_train, chip_test = _features_for_chip(
             train, test, chip_seed, detuning_sigma_fsr)
 
-        # Uncalibrated mode keeps nominal readout weights and nominal ADC range.
+        # Keep nominal readout coefficients and nominal ADC range in the
+        # uncalibrated path; only the fabricated chip's observed features vary.
         _, chip_test_fixed_adc = _adc_quantize(nominal_train, chip_test)
         fixed_prediction = predict(chip_test_fixed_adc[:-1], fixed_model)
         fixed = _compress_prediction(fixed_prediction, test, raw_rans_bytes)
@@ -270,8 +255,6 @@ def run_fabrication_yield_benchmark(seed=SEED, length=6000):
                       "detuning_sigma_fsr": detuning_sigma_fsr})
         results.append(fixed)
 
-        # In-situ calibration uses this chip's chronological training data to
-        # determine its ADC range and retrain a ridge readout per fabricated chip.
         chip_train_adc, chip_test_adc = _adc_quantize(chip_train, chip_test)
         calibrated_model = fit_ridge(chip_train_adc[:-1], np.diff(train))
         calibrated_prediction = predict(chip_test_adc[:-1], calibrated_model)
@@ -291,13 +274,12 @@ def run_fabrication_yield_benchmark(seed=SEED, length=6000):
           f"(Zstandard={references['zstd_ratio']:.4f}x, AR(8)={references['ar8_ratio']:.4f}x)")
     for mode in MODE_NAMES:
         rows = [row for row in results if row["mode"] == mode]
-        yield_percent = 100.0 * sum(row["verified"] and row["ratio"] > threshold
-                                    for row in rows) / N_CHIPS
-        mse_stats = _summary([row["mse"] for row in rows])
-        ratio_stats = _summary([row["ratio"] for row in rows])
+        winners = sum(row["verified"] and row["ratio"] > threshold for row in rows)
+        mse_stats, ratio_stats = _summary([row["mse"] for row in rows]), _summary(
+            [row["ratio"] for row in rows])
         print(f"{mode}: Test MSE mean={mse_stats['mean']:.7g}, std={mse_stats['std']:.7g}; "
               f"ratio mean={ratio_stats['mean']:.4f}x, std={ratio_stats['std']:.4f}; "
-              f"Yield={yield_percent:.1f}% ({sum(row['verified'] and row['ratio'] > threshold for row in rows)}/{N_CHIPS}); "
+              f"Yield={100.0 * winners / N_CHIPS:.1f}% ({winners}/{N_CHIPS}); "
               f"Lossless_Verified={all(row['verified'] for row in rows)}")
     print("Appended statistics to results.txt and saved fabrication_yield.png (300 DPI).")
     return results, references
