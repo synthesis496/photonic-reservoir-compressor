@@ -261,7 +261,7 @@ def _append_results(results, dataset_info):
 
 
 def _save_plot(results):
-    names = [entry["architecture"]["name"] for entry in ARCHITECTURES]
+    names = [entry["name"] for entry in ARCHITECTURES]
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.4), constrained_layout=True)
     ax = axes[0]
     for dataset in dict.fromkeys(row["dataset"] for row in results):
