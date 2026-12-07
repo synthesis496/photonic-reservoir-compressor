@@ -443,12 +443,11 @@ photonic-reservoir-compressor/
   publisher    = {Zenodo},
   version      = {v2.2.0},
   doi          = {10.5281/zenodo.24856982},
-  url          = {https://doi.org}
-}
+  url          ={https://doi.org/10.5281/zenodo.24856982}
 ```
 
 ## Citation
 
-Bunloed, C. (2026). *photonic-reservoir-compressor: v2.2.0 — All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Nonlinear L2R1 Codec* (Version v2.2.0) [Computer software]. Zenodo. https://doi.org
+Bunloed, C. (2026). *photonic-reservoir-compressor: v2.2.0 — All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Nonlinear L2R1 Codec* (Version v2.2.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24856982
 
 
