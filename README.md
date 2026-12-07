@@ -28,6 +28,44 @@ This repository presents a hybrid compression pipeline that:
 
 The benchmark architecture provides **100% lossless recovery** after full layered reconstruction while using the optical domain to perform the principal high-speed nonlinear mixing operation.
 
+### Standalone `L2R1Codec` for Python / Edge
+
+`l2r1_codec.py` provides a zero-dependency (Python stdlib + NumPy) progressive lossless compressor for 1-D sensor and telemetry arrays, featuring bit-exact integer arithmetic across platforms:
+
+```python
+import numpy as np
+from l2r1_codec import L2R1Codec
+
+# Example 1-D sensor stream
+sensor_samples = np.sin(np.linspace(0, 8 * np.pi, 1200))
+
+# Automatically selects the smallest encoded packet among:
+# "none", "delta", "ar8", and 2nd-order nonlinear "volterra"
+packet = L2R1Codec.encode(
+    sensor_samples,
+    q_step=0.005,
+    coarse_step=4,
+    predictor="auto",
+)
+
+# 1. Fast coarse preview (base layer only)
+preview = L2R1Codec.decode_preview(packet)
+
+# 2. Bit-exact lossless reconstruction (base + enhancement layers)
+recovered = L2R1Codec.decode_full(packet)
+```
+
+#### Predictor Modes & Standalone Demo Benchmark (`12-bit rANS`)
+
+| Predictor | Description | Preview PSNR (dB) | Preview Ratio | Full Lossless Ratio | Packet Bytes | Verified |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **`none`** | Direct delta-free symbol coding | 22.08 | 16.73x | 9.78x | 982 | `True` |
+| **`delta`** | First-order difference predictor (0 weight overhead) | 28.72 | 27.83x | 12.77x | 752 | `True` |
+| **`ar8`** | 8-tap linear autoregressive predictor (9 weights) | 9.90 | 3.97x | 3.32x | 2,890 | `True` |
+| **`volterra`** | 2nd-order nonlinear polynomial AR predictor (15 weights) | 24.23 | **37.65x** | 12.21x | 786 | `True` |
+| **`auto`** | Automatic minimum-packet selector across all modes | **28.72** | 27.83x | **12.77x** | **752** | `True` |
+
+
 ## Key Innovations & Highlights — v2.2.0
 
 - **Real-world high-speed burst telemetry superiority:** `L2R1` and hardware-photonic prediction outperform Zstd, LZ4, Linear AR(8), and Digital ESN on the 4,800-step training / 1,200-step held-out burst-telemetry benchmark.
@@ -190,43 +228,6 @@ Validation is strictly chronological:
 4. Evaluate on the test sequence.
 
 This avoids training/validation shuffling and preserves temporal causality.
-
-### Standalone `L2R1Codec` for Python / Edge
-
-`l2r1_codec.py` provides a zero-dependency (Python stdlib + NumPy) progressive lossless compressor for 1-D sensor and telemetry arrays, featuring bit-exact integer arithmetic across platforms:
-
-```python
-import numpy as np
-from l2r1_codec import L2R1Codec
-
-# Example 1-D sensor stream
-sensor_samples = np.sin(np.linspace(0, 8 * np.pi, 1200))
-
-# Automatically selects the smallest encoded packet among:
-# "none", "delta", "ar8", and 2nd-order nonlinear "volterra"
-packet = L2R1Codec.encode(
-    sensor_samples,
-    q_step=0.005,
-    coarse_step=4,
-    predictor="auto",
-)
-
-# 1. Fast coarse preview (base layer only)
-preview = L2R1Codec.decode_preview(packet)
-
-# 2. Bit-exact lossless reconstruction (base + enhancement layers)
-recovered = L2R1Codec.decode_full(packet)
-```
-
-#### Predictor Modes & Standalone Demo Benchmark (`12-bit rANS`)
-
-| Predictor | Description | Preview PSNR (dB) | Preview Ratio | Full Lossless Ratio | Packet Bytes | Verified |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`none`** | Direct delta-free symbol coding | 22.08 | 16.73x | 9.78x | 982 | `True` |
-| **`delta`** | First-order difference predictor (0 weight overhead) | 28.72 | 27.83x | 12.77x | 752 | `True` |
-| **`ar8`** | 8-tap linear autoregressive predictor (9 weights) | 9.90 | 3.97x | 3.32x | 2,890 | `True` |
-| **`volterra`** | 2nd-order nonlinear polynomial AR predictor (15 weights) | 24.23 | **37.65x** | 12.21x | 786 | `True` |
-| **`auto`** | Automatic minimum-packet selector across all modes | **28.72** | 27.83x | **12.77x** | **752** | `True` |
 
 
 ### 12-bit rANS Entropy Coding
