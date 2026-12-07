@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "l2r1"
+version = "2.2.0"
+description = "Zero-dependency progressive lossless 12-bit rANS entropy codec for 1-D sensor and telemetry streams."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Chutiphong Bunloed", email = "synthesis496@gmail.com" },
+]
+keywords = ["compression", "lossless", "rans", "telemetry", "sensor", "edge-ai", "photonics"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+    "Topic :: System :: Archiving :: Compression",
+]
+dependencies = [
+    "numpy>=1.20.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/synthesis496/photonic-reservoir-compressor"
+Repository = "https://github.com/synthesis496/photonic-reservoir-compressor"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/l2r1"]
