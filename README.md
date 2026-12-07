@@ -408,38 +408,6 @@ The benchmark prints:
 - Lossless-verification outcomes
 - A 300-DPI `benchmark_plots.png`
 
-### Standalone `L2R1Codec` for Python / Edge
-
-`l2r1_codec.py` uses NumPy and the Python standard library only; it does not require the photonic simulator or any benchmark dependencies.
-
-```python
-import numpy as np
-from l2r1_codec import L2R1Codec
-
-# Any 1-D integer or floating-point NumPy sensor array.
-sensor_samples = np.array(
-    [1.20, 1.21, 1.19, 1.24, 1.23, 1.30, 1.28, 1.27],
-    dtype=np.float64,
-)
-
-packet = L2R1Codec.encode(
-    sensor_samples,
-    predictor="ar8",  # also supports: "delta", "none"
-    q_step=0.005,
-    coarse_step=4,
-)
-
-preview = L2R1Codec.decode_preview(packet)
-recovered = L2R1Codec.decode_full(packet)
-
-quantized = np.rint(sensor_samples / 0.005) * 0.005
-assert np.array_equal(recovered, quantized)
-print("Preview:", preview)
-print("Lossless reconstruction:", recovered)
-```
-
-For integer arrays, `q_step` is ignored and the values are preserved as `int64` symbols.
-
 ## Repository Structure
 
 ```text
