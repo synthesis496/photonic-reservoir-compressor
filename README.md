@@ -5,6 +5,7 @@
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24856982-blue.svg)](https://doi.org/10.5281/zenodo.24856982)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
+[![PyPI version](https://img.shields.io/pypi/v/l2r1.svg)](https://pypi.org/project/l2r1/)
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
 
@@ -28,13 +29,19 @@ This repository presents a hybrid compression pipeline that:
 
 The benchmark architecture provides **100% lossless recovery** after full layered reconstruction while using the optical domain to perform the principal high-speed nonlinear mixing operation.
 
-### Standalone `L2R1Codec` for Python / Edge
+### Standalone `L2R1Codec` (Zero-Dependency CPU Library)
 
 `l2r1_codec.py` provides a zero-dependency (Python stdlib + NumPy) progressive lossless compressor for 1-D sensor and telemetry arrays, featuring bit-exact integer arithmetic across platforms:
 
+Install directly via PyPI:
+
+```bash
+pip install l2r1
+```
+
 ```python
 import numpy as np
-from l2r1_codec import L2R1Codec
+from l2r1 import L2R1Codec
 
 # Example 1-D sensor stream
 sensor_samples = np.sin(np.linspace(0, 8 * np.pi, 1200))
