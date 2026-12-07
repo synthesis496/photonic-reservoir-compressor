@@ -3,6 +3,8 @@ name: Photonic Reservoir Benchmark
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -25,8 +27,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run simulation and generate plots
+      - name: Run tests, simulation and generate plots
         run: |
+          python3 -m unittest discover -s tests -v
           python3 sim_reservoir.py | tee results.txt
           python3 telemetry_benchmark.py
           python3 optical_readout_benchmark.py
@@ -45,6 +48,7 @@ jobs:
             fabrication_yield.png
 
       - name: Commit updated results and plots
+        if: github.ref == 'refs/heads/main'
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
