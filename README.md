@@ -6,6 +6,8 @@
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24856982-blue.svg)](https://doi.org/10.5281/zenodo.24856982)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![PyPI version](https://img.shields.io/pypi/v/l2r1.svg)](https://pypi.org/project/l2r1/)
+[![Open In Colab](https://img.shields.io/badge/Colab-Open_in_Colab-F9AB00?logo=googlecolab&logoColor=white)](https-://colab.research.google.com/github/synthesis496/photonic-reservoir-compressor/blob/main/demo.ipynb)
+
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
 
