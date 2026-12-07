@@ -1,9 +1,9 @@
 # Photonic Reservoir Compressor — Hardware-Realistic Impairments, Industrial Codecs, 64-QAM RF & End-to-End Energy Budget
 
-[![Version: v2.1.0](https://img.shields.io/badge/Version-v2.1.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
+[![Version: v2.2.0](https://img.shields.io/badge/Version-v2.2.0-blue.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Python 3.x](https://img.shields.io/badge/Python-3.x-blue.svg)](https://www.python.org/)
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24890966-blue.svg)](https://doi.org/10.5281/zenodo.24890966)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24856982-blue.svg)](https://doi.org/10.5281/zenodo.24856982)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
@@ -24,7 +24,7 @@ This repository presents a hybrid compression pipeline that:
 
 The benchmark architecture provides **100% lossless recovery** after full layered reconstruction while using the optical domain to perform the principal high-speed nonlinear mixing operation.
 
-## Key Innovations & Highlights — v2.1.0
+## Key Innovations & Highlights — v2.2.0
 
 - **Real-world high-speed burst telemetry superiority:** `L2R1` and hardware-photonic prediction outperform Zstd, LZ4, Linear AR(8), and Digital ESN on the 4,800-step training / 1,200-step held-out burst-telemetry benchmark.
 - **All-Optical Single-ADC Readout:** Reduces the illustrative pipeline energy by **150.6×**, from **3,236.17 pJ/bit** in the coherent 192-ADC architecture to **21.49 pJ/bit** with all-optical weighting and one ADC.
