@@ -466,18 +466,21 @@ photonic-reservoir-compressor/
 
 ## BibTeX
 
-@software{bunloed_2026_24890966,
+```bibtex
+@software{bunloed_2026_24856982,
   author       = {Bunloed, Chutiphong},
-  title        = {{photonic-reservoir-compressor: v2.1.0 --- All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield \& Standalone L2R1 Codec}},
+  title        = {{photonic-reservoir-compressor: v2.2.0 --- All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Nonlinear L2R1 Codec}},
   month        = dec,
   year         = 2026,
   publisher    = {Zenodo},
-  version      = {v2.1.0},
-  doi          = {10.5281/zenodo.24890966},
-  url          = {https://doi.org/10.5281/zenodo.24890966}
+  version      = {v2.2.0},
+  doi          = {10.5281/zenodo.24856982},
+  url          = {https://doi.org}
 }
-
+```
 
 ## Citation
 
-Bunloed, C. (2026). photonic-reservoir-compressor: v2.1.0 — All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Standalone L2R1 Codec (Version v2.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24890966
+Bunloed, C. (2026). *photonic-reservoir-compressor: v2.2.0 — All-Optical Single-ADC Readout, Real-World Telemetry, 100-Chip Fabrication Yield & Nonlinear L2R1 Codec* (Version v2.2.0) [Computer software]. Zenodo. https://doi.org
+
+
