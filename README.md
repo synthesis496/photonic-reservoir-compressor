@@ -443,7 +443,7 @@ photonic-reservoir-compressor/
   publisher    = {Zenodo},
   version      = {v2.2.0},
   doi          = {10.5281/zenodo.24856982},
-  url          ={https://doi.org/10.5281/zenodo.24856982}
+  url          = {https://doi.org/10.5281/zenodo.24856982}
 ```
 
 ## Citation
