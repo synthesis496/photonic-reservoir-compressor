@@ -8,6 +8,8 @@
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
 
+Chutiphong bunloed
+email: synthesis496@gmail.com
 ---
 
 ## Executive Summary & The Bottleneck Solved
