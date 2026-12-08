@@ -6,7 +6,7 @@
 [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24856982-blue.svg)](https://doi.org/10.5281/zenodo.24856982)
 [![Status: Research Prototype](https://img.shields.io/badge/Status-Research%20Prototype-orange.svg)](https://github.com/synthesis496/photonic-reservoir-compressor)
 [![PyPI version](https://img.shields.io/pypi/v/l2r1.svg)](https://pypi.org/project/l2r1/)
-[![Open In Colab](https://img.shields.io/badge/Colab-Open_in_Colab-F9AB00?logo=googlecolab&logoColor=white)](https-://colab.research.google.com/github/synthesis496/photonic-reservoir-compressor/blob/main/demo.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/synthesis496/photonic-reservoir-compressor/blob/main/demo.ipynb)
 
 
 **Hybrid silicon-nitride photonic reservoir computing and 12-bit rANS entropy coding for ultrafast, lossless sensor-data compression.**
@@ -19,7 +19,7 @@ email: synthesis496@gmail.com
 
 ## Executive Summary & The Bottleneck Solved
 
-High-speed GHz sensor and telemetry streams produce data faster than electronic acquisition, memory, and compression stages can economically process it. Conventional digital predictors introduce clock-cycle, ADC, memory, and thermal penalties, while conventional codecs may not exploit the nonlinear structure of bursty telemetry.
+High-speed GHz sensor and telemetry streams produce data faster than electronic acquisition, memory, and compression stages can economically process it. Conventional digital predictors introduce c[...]
 
 This repository presents a hybrid compression pipeline that:
 
@@ -77,9 +77,9 @@ recovered = L2R1Codec.decode_full(packet)
 
 ## Key Innovations & Highlights — v2.2.0
 
-- **Real-world high-speed burst telemetry superiority:** `L2R1` and hardware-photonic prediction outperform Zstd, LZ4, Linear AR(8), and Digital ESN on the 4,800-step training / 1,200-step held-out burst-telemetry benchmark.
+- **Real-world high-speed burst telemetry superiority:** `L2R1` and hardware-photonic prediction outperform Zstd, LZ4, Linear AR(8), and Digital ESN on the 4,800-step training / 1,200-step held-out test data.
 - **All-Optical Single-ADC Readout:** Reduces the illustrative pipeline energy by **150.6×**, from **3,236.17 pJ/bit** in the coherent 192-ADC architecture to **21.49 pJ/bit** with all-optical weighting and one ADC.
-- **Monte Carlo 100-chip nanofabrication yield:** In-situ per-chip ridge calibration achieves **88.0% yield** versus Zstd and AR(8); **100/100 chips** remain lossless-verified and calibrated chips beat Zstd without active micro-heaters.
+- **Monte Carlo 100-chip nanofabrication yield:** In-situ per-chip ridge calibration achieves **88.0% yield** versus Zstd and AR(8); **100/100 chips** remain lossless-verified and calibrated chips.
 - **Standalone CPU/Edge deployment:** The zero-dependency `L2R1Codec` module (NumPy plus the Python standard library) requires no photonic simulator for immediate encoding and decoding on 1-D sensor arrays.
 - **Hardware-realistic impairment resilience:** Includes thermal-resonance drift, approximately **35 dB Ge photodetector noise**, and **8-bit ADC quantization**.
 - **Lossless residual compression:** A ridge readout predicts delta symbols; rANS stores the exact residual representation.
@@ -144,7 +144,7 @@ recovered = L2R1Codec.decode_full(packet)
 
 ### Parallel-Bus SiN Reservoir
 
-The implementation uses a **parallel waveguide bus**, not a cascaded series of microrings. Each SiN microring independently couples to the common optical bus, avoiding the cumulative insertion-loss accumulation of cascaded-ring architectures.
+The implementation uses a **parallel waveguide bus**, not a cascaded series of microrings. Each SiN microring independently couples to the common optical bus, avoiding the cumulative insertion-loss penalty of a serial cascade.
 
 The reservoir node count $N$ is parameterized as `16, 32, 64, 128, 256`. Silicon nitride is selected over silicon because it has:
 
@@ -316,7 +316,7 @@ The benchmark uses the deterministic 4000-step Mackey–Glass series:
 
 #### Speed/Latency vs. Compression Trade-off
 
-On this deterministic low-rate synthetic benchmark, `Linear AR(8)` achieves a competitive `4.347x` compression ratio, and the Digital ESN reaches `4.386x`. These baselines provide useful comparisons against the photonic architecture.
+On this deterministic low-rate synthetic benchmark, `Linear AR(8)` achieves a competitive `4.347x` compression ratio, and the Digital ESN reaches `4.386x`. These baselines provide useful comparisons.
 
 The architectural distinction is not purely compression efficiency:
 
@@ -332,7 +332,7 @@ The lossless guarantee applies to the residual-enhancement representation. It do
 The oversampled **64-QAM / root-raised-cosine (RRC)** channel benchmark includes **Saleh/Rapp nonlinear amplifier effects and multipath**. Results are reported on the held-out test data:
 
 | Predictor | Test MSE | Compression Ratio | Residual Bytes |
-|:---|---:|---:|---:|
+|:---|:---:|:---:|:---:|
 | **Linear AR(8) + rANS** | **0.000612** | **2.571x** | 928 |
 | **Hardware-Realistic Photonic N=64 + rANS** | **0.000773** | **2.457x** | 971 |
 
@@ -350,10 +350,10 @@ The full-pipeline estimate sums the assumed laser wall-plug, modulator, Ge photo
 
 ### 2. Real-world High-speed Telemetry Benchmark
 
-To evaluate performance on non-stationary signals with burst noise and outliers (4,800 train / 1,200 chronological test split), `telemetry_benchmark.py` compares standard compressors against predictor-enhanced residual codecs.
+To evaluate performance on non-stationary signals with burst noise and outliers (4,800 train / 1,200 chronological test split), `telemetry_benchmark.py` compares standard compressors against predictors.
 
 | Method | Test MSE | Compression Ratio | Encoded Bytes | Escape Symbols | Lossless Verified |
-| :--- | :---: | :---: | :---: | :---: | :---: |
+|:---|:---:|:---:|:---:|:---:|:---:|
 | Raw + 12-bit rANS | — | 1.0000x | 2,792 | 814 | `True` |
 | Delta + 12-bit rANS | 0.011627 | 1.5477x | 1,804 | 22 | `True` |
 | Zstandard | — | 1.5502x | 1,801 | 814 | `True` |
@@ -367,10 +367,10 @@ To evaluate performance on non-stationary signals with burst noise and outliers 
 
 ### 3. All-Optical Single-ADC Readout Benchmark
 
-To resolve the electronic ADC power bottleneck (where 192 parallel 10 GS/s ADCs consume >3,200 pJ/bit), `optical_readout_benchmark.py` evaluates **All-Optical Weighting** (applying 6-bit quantized optical weights directly to reservoir features) against coherent and direct-detection multi-ADC readouts.
+To resolve the electronic ADC power bottleneck (where 192 parallel 10 GS/s ADCs consume >3,200 pJ/bit), `optical_readout_benchmark.py` evaluates **All-Optical Weighting**.
 
 | Dataset | Readout Architecture | ADC Channels | Test MSE | 12-bit rANS Ratio | Encoded Bytes | Total Pipeline Energy (pJ/bit) | Lossless Verified |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Mackey-Glass** | Coherent Multi-ADC | 192 | 0.000175 | 3.4826x | 1,235 | 3,236.17 | `True` |
 | **Mackey-Glass** | Direct-Detection Multi-ADC | 64 | 0.005090 | 1.9039x | 2,259 | 1,081.50 | `True` |
 | **Mackey-Glass** | **All-Optical Weighting + Single-ADC** | **1** | **0.003128** | **2.1955x** | **1,959** | **21.49** | **`True`** |
@@ -382,10 +382,10 @@ To resolve the electronic ADC power bottleneck (where 192 parallel 10 GS/s ADCs 
 
 ### 4. Monte Carlo 100-Chip Fabrication Yield Benchmark
 
-To evaluate resilience against real-world nanofabrication process variations (wafer-scale resonance detuning up to `0.05 FSR`, `±10%` coupling variation, and `0.05–0.20 dB/node` propagation loss), `fabrication_yield_benchmark.py` compares fixed nominal weights against in-situ calibrated ridge models across 100 independent Monte Carlo chips.
+To evaluate resilience against real-world nanofabrication process variations (wafer-scale resonance detuning up to `0.05 FSR`, `±10%` coupling variation, and `0.05–0.20 dB/node` propagation loss).
 
 | Calibration Mode | Metric | Mean | Std | Min | Max | P5 | P95 | Yield % (vs. Zstd & AR8) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Uncalibrated (Fixed Nominal Weights)** | Test MSE | 0.262247 | 0.241652 | 0.014128 | 1.217987 | 0.036294 | 0.783182 | **0.0%** |
 | **Uncalibrated (Fixed Nominal Weights)** | Compression Ratio | 1.0721x | 0.1001x | 1.0022x | 1.5240x | 1.0133x | 1.2322x | **0.0%** |
 | **In-Situ Calibrated (Per-Chip Ridge)** | Test MSE | **0.009204** | 0.000943 | 0.007566 | 0.012374 | 0.007874 | 0.010716 | **88.0%** |
@@ -434,10 +434,10 @@ photonic-reservoir-compressor/
 ├── sim_reservoir.py               # CMT reservoir, ridge readout, rANS coder, and L2R1 benchmarks
 ├── telemetry_benchmark.py         # Real-world high-speed burst telemetry benchmark
 ├── optical_readout_benchmark.py   # Coherent, direct-detection, and single-ADC readout benchmark
-├── fabrication_yield_benchmark.py# Monte Carlo 100-chip nanofabrication yield benchmark
+├── fabrication_yield_benchmark.py # Monte Carlo 100-chip nanofabrication yield benchmark
 ├── l2r1_codec.py                  # Zero-dependency standalone L2R1 Python codec
 ├── benchmark_plots.png            # 300-DPI synthetic benchmark visualization
-├─��� telemetry_comparison.png       # 300-DPI telemetry benchmark visualization
+├── telemetry_comparison.png       # 300-DPI telemetry benchmark visualization
 ├── optical_readout_comparison.png # 300-DPI optical-readout benchmark visualization
 ├── fabrication_yield.png          # 300-DPI Monte Carlo yield visualization
 ├── results.txt                    # Recorded benchmark and energy-budget output
